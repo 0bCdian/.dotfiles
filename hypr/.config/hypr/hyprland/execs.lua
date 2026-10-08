@@ -23,10 +23,10 @@ hl.on("hyprland.start", function()
 
 	-- Core components (authentication, lock screen, notification daemon)
 	hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-	-- hypridle drives lock/screensaver timeouts (it respects Firefox/Zen's
+	-- hypridle drives the lock/dpms/suspend timeouts (it respects Firefox/Zen's
 	-- D-Bus org.freedesktop.ScreenSaver.Inhibit, which omarchy.idle's
 	-- Wayland-only IdleMonitor never sees). omarchy.idle's own timeouts are
-	-- inflated in shell.json so they're structurally inert; the bar's
+	-- 0 (disabled) in shell.json; the bar's
 	-- Stay Awake toggle now pauses hypridle via a systemd-inhibit hold
 	-- (see omarchy-toggle-idle) instead of touching omarchy.idle.
 	hl.exec_cmd("hypridle")
