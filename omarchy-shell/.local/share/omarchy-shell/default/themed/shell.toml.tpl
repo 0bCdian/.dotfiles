@@ -34,14 +34,14 @@ active-border-foreground = "{{ shell_gradient hyprland_active_border foreground 
 normal-color        = "{{ foreground }}"
 normal-fill-alpha   = 0.04
 normal-border       = "{{ foreground }}"
-normal-border-width = 0
+normal-border-width = 1
 normal-border-alpha = 0.4
 
 # Hover-cursor: mouse hover and the panel keyboard cursor.
 hover-cursor-color        = "{{ foreground }}"
 hover-cursor-fill-alpha   = 0.08
 hover-cursor-border       = "{{ foreground }}"
-hover-cursor-border-width = 0
+hover-cursor-border-width = 1
 hover-cursor-border-alpha = 0.25
 
 # Focus: Qt activeFocus. Mirror the hover-cursor values by default so
@@ -50,7 +50,7 @@ hover-cursor-border-alpha = 0.25
 focus-color        = "{{ foreground }}"
 focus-fill-alpha   = 0.08
 focus-border       = "{{ foreground }}"
-focus-border-width = 0
+focus-border-width = 1
 focus-border-alpha = 0.25
 
 # Selected: persistent chosen/current state.
@@ -70,10 +70,8 @@ selection-fill-alpha = 0.35
 # enabled, those dimensions grow/shrink with [font] base-size too. Per-token
 # overrides (in px) below pin individual values without affecting the rest
 # of the scale. Uncomment any to tune a specific surface.
-# Fork: decoupled from [font] base-size (16) so bumping the bar's font
-# doesn't also inflate menu row-height/padding/card-width.
 scale = 1.0
-scale-with-font = false
+scale-with-font = true
 # xxs                       = 2
 # xs                        = 3
 # sm                        = 4
@@ -105,8 +103,7 @@ scale-with-font = false
 # derives from it (e.g. body = base, subtitle ≈ base * 1.083,
 # heading ≈ base * 1.333). The shell only floors this at 1px; increase it
 # as much as you want.
-# Fork: bumped 12 -> 16 (bar/font too small on 1440p).
-base-size = 16
+base-size = 12
 # Per-token overrides, in px. Uncomment any to pin a specific size without
 # affecting the rest of the scale. Useful for stylistic emphasis (a
 # minimalist theme that wants a bigger heading without scaling everything).
@@ -132,8 +129,7 @@ background-alpha = 1.0
 text             = "{{ foreground }}"
 border           = "hyprland.active-border"
 border-alpha     = 1.0
-# Fork: match Hyprland window border_size (1).
-border-width     = 1
+# border-width     = 2
 
 [tooltip]
 # Hover tooltips across the bar, panels, and buttons. background-alpha of
@@ -152,26 +148,21 @@ text             = "{{ foreground }}"
 # either a solid color or the full active-border gradient.
 border           = "hyprland.active-border"
 border-alpha     = 1.0
-# Fork: match Hyprland window border_size (1).
-border-width     = 1
+# border-width     = 2
 countdown        = "{{ accent }}"
 
 [launcher]
 # Same six tokens as [menu], applied to the launcher overlay. Alpha
 # companions go from 0 (invisible) to 1 (opaque). scrim is the full-screen
-# dim layer behind the card; background is the card itself.
+# dim layer behind the card; background is the card itself. Defaults
+# mirror [menu] with the card at 0.95 to preserve the legacy translucency.
 background                = "{{ background }}"
-background-alpha          = 1.0
+background-alpha          = 0.95
 text                      = "{{ foreground }}"
 border                    = "hyprland.active-border-foreground"
 border-alpha              = 1.0
-# Fork: match Hyprland window border_size (1).
-border-width              = 1
 scrim                     = "{{ background }}"
-# Fork: scrim removed (0.5 -> 0) so the bar shows through overlays; the card
-# is fully opaque (Hyprland blur is disabled shell-wide, see rules.lua
-# omarchy-* blur=false — no reason to keep the card translucent for it).
-scrim-alpha               = 0.0
+scrim-alpha               = 0.5
 selected-background       = "{{ foreground }}"
 selected-background-alpha = 0.08
 selected-text             = "{{ accent }}"
@@ -187,13 +178,8 @@ background-alpha          = 1.0
 text                      = "{{ foreground }}"
 border                    = "hyprland.active-border-foreground"
 border-alpha              = 1.0
-# Fork: match Hyprland window border_size (1).
-border-width              = 1
 scrim                     = "{{ background }}"
-# Fork: scrim removed (0.5 -> 0) so the bar shows through overlays; the card
-# is fully opaque (Hyprland blur is disabled shell-wide, see rules.lua
-# omarchy-* blur=false — no reason to keep the card translucent for it).
-scrim-alpha               = 0.0
+scrim-alpha               = 0.5
 selected-background       = "{{ foreground }}"
 selected-background-alpha = 0.08
 selected-text             = "{{ accent }}"
@@ -233,8 +219,6 @@ border           = "hyprland.active-border"
 border-active    = "hyprland.active-border"
 border-error     = "{{ red }}"
 border-alpha     = 1.0
-# Fork: match Hyprland window border_size (1).
-border-width     = 1
 # selection is the text-selection tint inside the input field.
 selection        = "{{ accent }}"
 selection-alpha  = 0.45
