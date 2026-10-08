@@ -481,6 +481,7 @@ Item {
         authenticatingPassword: root.authenticatingPassword
         failureMessage: root.failureMessage
         failedAttempts: root.failedAttempts
+        userName: root.userName
         inputEnabled: root.lockRequested
         loadBackground: root.locked
         displaysBlank: root.screenBlank(lockSurface.screen ? lockSurface.screen.name : "")
@@ -515,6 +516,7 @@ Item {
       authenticatingPassword: false
       failureMessage: ""
       failedAttempts: 0
+      userName: root.userName
       inputEnabled: false
       loadBackground: root.previewVisible
       powerSaverActive: root.powerSaverActive
