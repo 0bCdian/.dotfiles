@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Bar bell + searchable notification list, rebuilt for quattro.
@@ -10,10 +11,17 @@ import qs.Ui
 // Omarchy's own notification bar widget was removed from core in fc4caf3c and
 // republished as omacom.notification-center, but that plugin still binds to
 // service.pendingModel / service.pastModel, which ab57ad65 deleted when
-// history moved to the last ten entries on disk. So this reads the new shape:
+// history moved to the last ten entries on disk.
 //
-//   live      -> service.popupModel, the toasts currently on screen
-//   history   -> service.historyDir, one JSON file per archived notification
+// Since 1702cf0b a third-party bar-widget gets no notifications service at
+// all: bar.shell.firstPartyServiceFor() only answers for full-bar ("bar" kind)
+// plugins, and even then proxies just doNotDisturb / setDoNotDisturb. So this
+// talks to the service the way any outside client does:
+//
+//   live      -> one JSON file per toast on screen, popupStateDir/*.json
+//   history   -> one JSON file per archived notification, popupStateDir/history
+//   dnd       -> `omarchy-shell notifications isDnd` / `toggleDnd`
+//   dismiss   -> `omarchy-shell notifications dismiss|dismissAll|clear`
 //
 // Search, the hidden-key dismissal trick, and the polled refresh are lifted
 // from Shavanced/omarchy-notification-center-plugin (MIT), which solves the
@@ -27,23 +35,17 @@ Panel {
   ipcTarget: "obsy.notification-center"
   manageIpc: false
 
-  readonly property var service: bar && bar.shell && typeof bar.shell.firstPartyServiceFor === "function"
-    ? bar.shell.firstPartyServiceFor("omarchy.notifications")
-    : null
-
-  readonly property bool dnd: service ? service.doNotDisturb === true : false
+  property bool dnd: false
   // Unread == still on screen. Once a toast expires or is dismissed it stops
   // counting, which is the only "unread" the rewritten service still models.
-  readonly property int liveCount: service && service.popupModel ? service.popupModel.count : 0
+  property var liveEntries: []
+  readonly property int liveCount: liveEntries.length
 
-  // Ask the service where history lives rather than hardcoding the path, so a
-  // future upstream move follows automatically.
-  readonly property string historyDir: service && service.historyDir
-    ? String(service.historyDir)
-    : Quickshell.env("HOME") + "/.local/state/omarchy/notifications/history"
-  readonly property int historyLimit: service && service.historyLimit
-    ? Number(service.historyLimit)
-    : Math.max(1, Number(setting("limit", 10)) || 10)
+  // Mirrors Service.qml: popupStateDir = stateDir + "notifications/", and
+  // historyDir sits one level below it.
+  readonly property string popupDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
+  readonly property string historyDir: popupDir + "/history"
+  readonly property int historyLimit: Math.max(1, Number(setting("limit", 10)) || 10)
 
   property string query: ""
   property var rows: []
@@ -55,7 +57,7 @@ Panel {
   readonly property bool hasRows: rows.length > 0
   readonly property bool searching: query.trim() !== ""
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
@@ -63,11 +65,51 @@ Panel {
   // never invisible.
   readonly property string bellGlyph: dnd ? "󰂛" : "󰂚"
 
+  // One process per tick reads everything: live toasts, DND and history,
+  // split by marker lines.
   function refresh() {
-    if (historyProc.running) return
-    historyProc.command = ["bash", "-c",
-      "awk 1 \"$1\"/*.json 2>/dev/null || true", "--", root.historyDir]
-    historyProc.running = true
+    if (pollProc.running) return
+    pollProc.command = ["bash", "-c",
+      "awk 1 \"$1\"/*.json 2>/dev/null\n" +
+      "echo @@dnd\n" +
+      "omarchy-shell notifications isDnd 2>/dev/null\n" +
+      "echo @@hist\n" +
+      "awk 1 \"$2\"/*.json 2>/dev/null\n" +
+      "true", "--", root.popupDir, root.historyDir]
+    pollProc.running = true
+  }
+
+  function parseLines(raw) {
+    var out = []
+    var lines = String(raw || "").split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim()
+      if (!line) continue
+      try {
+        var value = JSON.parse(line)
+        if (value && typeof value === "object") out.push(value)
+      } catch (e) {
+        // Torn write from a crash mid-save — skip the line, keep the rest.
+      }
+    }
+    return out
+  }
+
+  function applyPoll(text) {
+    var parts = String(text || "").split(/^@@(?:dnd|hist)$/m)
+    root.liveEntries = parseLines(parts[0]).filter(function(e) {
+      return Number(e.originalId === undefined ? e.id : e.originalId) >= 0
+    })
+    root.dnd = String(parts[1] || "").trim() === "on"
+    root.lastRaw = parts[2] || ""
+    root.rebuild()
+  }
+
+  // Run an omarchy-shell IPC call and re-read once it has landed.
+  function ipc(args) {
+    if (cmdProc.running) return
+    cmdProc.command = ["omarchy-shell", "-q", "notifications"].concat(args)
+    cmdProc.running = true
   }
 
   function rowKey(e) {
@@ -105,55 +147,35 @@ Panel {
       urgency: typeof e.urgency === "number" ? e.urgency : 1,
       originalId: e.originalId !== undefined && e.originalId !== null ? e.originalId : (e.id || 0),
       timestamp: Number(e.timestamp || 0),
-      live: live === true,
-      index: e.index !== undefined ? e.index : -1
+      live: live === true
     }
   }
 
   // Live rows first so they claim the dedupe key before the archived copy.
-  function rebuild(raw) {
+  function rebuild() {
     var out = []
     var seen = ({})
 
-    if (service && service.popupModel) {
-      for (var i = 0; i < service.popupModel.count; i++) {
-        var live = service.popupModel.get(i)
-        // originalId -1 is the "nothing to replay" placeholder the service
-        // inserts, not a real notification.
-        if (!live || live.originalId < 0) continue
-        var lrow = normalize({
-          app: live.app, appName: live.appName, appIcon: live.appIcon,
-          summary: live.summary, body: live.body, image: live.image,
-          glyph: live.glyph, urgency: live.urgency,
-          originalId: live.originalId, timestamp: live.timestamp, index: i
-        }, true)
-        var lkey = rowKey(lrow)
-        if (seen[lkey] || !matches(lrow)) { seen[lkey] = true; continue }
-        seen[lkey] = true
-        out.push(lrow)
-      }
+    for (var i = 0; i < liveEntries.length; i++) {
+      var lrow = normalize(liveEntries[i], true)
+      var lkey = rowKey(lrow)
+      if (seen[lkey] || !matches(lrow)) { seen[lkey] = true; continue }
+      seen[lkey] = true
+      out.push(lrow)
     }
 
-    var lines = String(raw === undefined ? root.lastRaw : raw || "").split("\n")
-    for (var j = 0; j < lines.length; j++) {
-      var line = lines[j].trim()
-      if (!line) continue
-      try {
-        var value = JSON.parse(line)
-        if (!value || typeof value !== "object") continue
-        var row = normalize(value, false)
-        var key = rowKey(row)
-        if (seen[key] || root.hiddenKeys[key]) continue
-        seen[key] = true
-        if (!matches(row)) continue
-        out.push(row)
-      } catch (e) {
-        // Torn write from a crash mid-save — skip the line, keep the rest.
-      }
+    var archived = parseLines(root.lastRaw)
+    for (var j = 0; j < archived.length; j++) {
+      var row = normalize(archived[j], false)
+      var key = rowKey(row)
+      if (seen[key] || root.hiddenKeys[key]) continue
+      seen[key] = true
+      if (!matches(row)) continue
+      out.push(row)
     }
 
     out.sort(function(a, b) { return b.timestamp - a.timestamp })
-    rows = out.slice(0, root.historyLimit + (service && service.popupModel ? service.popupModel.count : 0))
+    rows = out.slice(0, root.historyLimit + liveCount)
   }
 
   // Kept so a query change can re-filter without re-reading the files.
@@ -179,26 +201,28 @@ Panel {
   }
 
   function toggleDnd() {
-    if (service) service.setDoNotDisturb(!root.dnd)
+    if (dndProc.running) return
+    dndProc.command = ["omarchy-shell", "notifications", "toggleDnd"]
+    dndProc.running = true
   }
 
   function clearAll() {
-    if (!service) return
-    service.clearPopups()
-    service.clearHistory()
     hiddenKeys = ({})
     lastRaw = ""
+    liveEntries = []
     rows = []
-    clearSettleTimer.restart()
+    if (cmdProc.running) return
+    cmdProc.command = ["bash", "-c",
+      "omarchy-shell -q notifications dismissAll; omarchy-shell -q notifications clear"]
+    cmdProc.running = true
   }
 
   function dismissRow(row) {
-    if (!service || !row) return
+    if (!row) return
     if (row.live) {
-      if (typeof service.removePopupsByOriginalId === "function")
-        service.removePopupsByOriginalId(row.originalId)
-      else if (row.index >= 0 && typeof service.dismissPopup === "function")
-        service.dismissPopup(row.index)
+      // The service matches by summary substring, so a same-named sibling
+      // toast goes too, and a summary-less one cannot be targeted at all.
+      if (row.summary !== "") ipc(["dismiss", row.summary])
     } else {
       var next = Object.assign({}, root.hiddenKeys)
       next[rowKey(row)] = true
@@ -218,39 +242,43 @@ Panel {
 
   onQueryChanged: rebuild()
 
-  // popupModel emits more than countChanged: an in-place update (a sender
-  // replacing its own notification) only moves a role, so listen for those too.
-  Connections {
-    target: root.service && root.service.popupModel ? root.service.popupModel : null
-    enabled: root.opened
-    function onCountChanged() { root.rebuild() }
-    function onDataChanged() { root.rebuild() }
-    function onRowsInserted() { root.rebuild() }
-    function onRowsRemoved() { root.rebuild() }
-    function onModelReset() { root.rebuild() }
-  }
-
-  // The archive is written by a detached process, so there is no signal to
-  // watch — poll while the panel is open and stop the moment it closes.
+  // The service is a separate process with no signal for us, so poll. Slower
+  // while closed: only the bell count and DND glyph are on show then.
   Timer {
-    interval: 500
+    interval: root.opened ? 500 : 1500
     repeat: true
-    running: root.opened
+    running: true
+    triggeredOnStart: true
     onTriggered: root.refresh()
   }
 
   Timer {
-    id: clearSettleTimer
+    id: settleTimer
     interval: 250
     onTriggered: root.refresh()
   }
 
   Process {
-    id: historyProc
+    id: pollProc
     running: false
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: { root.lastRaw = text; root.rebuild(text) }
+      onStreamFinished: root.applyPoll(text)
+    }
+  }
+
+  Process {
+    id: cmdProc
+    running: false
+    onExited: settleTimer.restart()
+  }
+
+  Process {
+    id: dndProc
+    running: false
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.dnd = text.trim() === "on"
     }
   }
 
@@ -267,7 +295,7 @@ Panel {
     // window underneath and dismiss the panel instead of typing into it.
     function search(q: string): string { root.query = q; return String(root.rows.length) }
     function clear(): string { root.clearAll(); return "ok" }
-    function toggleDnd(): string { root.toggleDnd(); return root.dnd ? "on" : "off" }
+    function toggleDnd(): string { root.toggleDnd(); return "ok" }
   }
 
   WidgetButton {
@@ -389,10 +417,10 @@ Panel {
               Layout.rightMargin: Style.space(12)
 
               implicitHeight: rowContent.implicitHeight + Style.space(20)
-              color: Color.notifications.background
+              color: Commons.Color.notifications.background
               radius: Style.cornerRadius
               borderSpec: Border.surfaceSpec("notifications", "border",
-                rowSurface.modelData.live ? Color.notifications.countdown : Color.notifications.border, 1)
+                rowSurface.modelData.live ? Commons.Color.notifications.countdown : Commons.Color.notifications.border, 1)
 
               MouseArea {
                 anchors.fill: parent
@@ -437,7 +465,7 @@ Panel {
                     anchors.centerIn: parent
                     visible: rowSurface.modelData.glyph !== "" && !rowIcon.visible
                     text: rowSurface.modelData.glyph
-                    color: Color.notifications.text
+                    color: Commons.Color.notifications.text
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.icon
                   }
@@ -456,7 +484,7 @@ Panel {
                       text: rowSurface.modelData.summary !== ""
                         ? rowSurface.modelData.summary
                         : rowSurface.modelData.app
-                      color: Color.notifications.text
+                      color: Commons.Color.notifications.text
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.body
                       elide: Text.ElideRight
@@ -475,7 +503,7 @@ Panel {
                     Layout.fillWidth: true
                     visible: rowSurface.modelData.body !== ""
                     text: rowSurface.modelData.body
-                    color: Qt.darker(Color.notifications.text, 1.15)
+                    color: Qt.darker(Commons.Color.notifications.text, 1.15)
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.bodySmall
                     wrapMode: Text.WordWrap

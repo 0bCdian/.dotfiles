@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "obsy.notification-center",
   "name": "Notification Center",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "obsy",
   "license": "MIT",
   "description": "Bar bell with unread count, recent-notification list, and DND toggle",
