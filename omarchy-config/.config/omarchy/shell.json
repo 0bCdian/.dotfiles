@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "disabledPlugins": ["omarchy.background"],
   "idle": {
     "screensaver": 0,
     "lock": 0
