@@ -170,10 +170,10 @@ BorderSurface {
           Layout.fillWidth: true
           visible: root.summary.length > 0
           text: root.summary
-          font.family: "Liberation Sans"
+          font.family: root.fontFamily
           color: Commons.Color.notifications.text
           font.pixelSize: Style.font.title
-          font.bold: true
+          font.bold: false
           wrapMode: Text.WordWrap
           elide: Text.ElideRight
           maximumLineCount: 2
@@ -185,7 +185,7 @@ BorderSurface {
           visible: root.sanitizedBody.length > 0
           text: root.styledBody
           textFormat: Text.StyledText
-          font.family: "Liberation Sans"
+          font.family: root.fontFamily
           color: root.bodyColor
           font.pixelSize: Style.font.title
           wrapMode: Text.WordWrap
@@ -201,8 +201,9 @@ BorderSurface {
   Item {
     anchors.top: parent.top
     anchors.right: parent.right
-    anchors.topMargin: root.borderTop + Style.space(3)
-    anchors.rightMargin: root.borderRight + Style.space(3)
+    // Fork: 3 -> 8 so the glyph sits off the corner rather than tucked into it.
+    anchors.topMargin: root.borderTop + Style.space(8)
+    anchors.rightMargin: root.borderRight + Style.space(8)
     width: Style.space(18)
     height: Style.space(18)
     visible: opacity > 0

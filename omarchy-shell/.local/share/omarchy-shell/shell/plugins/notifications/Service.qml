@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import qs.Commons
 
@@ -1000,7 +1001,11 @@ Item {
       id: popupWindow
       required property var modelData
       screen: modelData
-      visible: popupModel.count > 0
+      // Fork: only surface toasts on the monitor the user is actually looking
+      // at — otherwise every output gets its own copy of every popup.
+      readonly property bool isFocusedMonitor: Hyprland.focusedMonitor !== null
+        && Hyprland.focusedMonitor.name === modelData.name
+      visible: popupModel.count > 0 && isFocusedMonitor
 
       WlrLayershell.namespace: "omarchy-notifications"
       WlrLayershell.layer: WlrLayer.Overlay
