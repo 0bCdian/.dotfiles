@@ -393,6 +393,7 @@ Panel {
         Layout.bottomMargin: Style.space(16)
         visible: !root.hasRows
         text: root.searching ? "No matches." : "Nothing recent."
+        textFormat: Text.PlainText
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
@@ -465,6 +466,7 @@ Panel {
                     anchors.centerIn: parent
                     visible: rowSurface.modelData.glyph !== "" && !rowIcon.visible
                     text: rowSurface.modelData.glyph
+                    textFormat: Text.PlainText
                     color: Commons.Color.notifications.text
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.icon
@@ -484,6 +486,7 @@ Panel {
                       text: rowSurface.modelData.summary !== ""
                         ? rowSurface.modelData.summary
                         : rowSurface.modelData.app
+                      textFormat: Text.PlainText
                       color: Commons.Color.notifications.text
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.body
@@ -493,6 +496,7 @@ Panel {
 
                     AppText {
                       text: root.relativeTime(rowSurface.modelData.timestamp)
+                      textFormat: Text.PlainText
                       color: root.dim
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.bodySmall
@@ -503,6 +507,7 @@ Panel {
                     Layout.fillWidth: true
                     visible: rowSurface.modelData.body !== ""
                     text: rowSurface.modelData.body
+                    textFormat: Text.PlainText
                     color: Qt.darker(Commons.Color.notifications.text, 1.15)
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.bodySmall

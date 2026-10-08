@@ -239,6 +239,7 @@ Item {
           AppText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.userName
+            textFormat: Text.PlainText
             color: Commons.Color.lock.text
             font.family: Style.font.family
             font.pixelSize: root.fieldFontSize
@@ -263,6 +264,7 @@ Item {
             visible: root.keyboardLabel.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: root.keyboardLabel
+            textFormat: Text.PlainText
             color: Commons.Color.lock.text
             font.family: Style.font.family
             font.pixelSize: root.fieldFontSize
