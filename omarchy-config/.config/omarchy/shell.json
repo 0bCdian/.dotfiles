@@ -1,6 +1,8 @@
 {
   "version": 1,
-  "disabledPlugins": ["omarchy.background"],
+  "disabledPlugins": [
+    "omarchy.background"
+  ],
   "idle": {
     "screensaver": 0,
     "lock": 0
@@ -33,7 +35,8 @@
           "id": "omarchy.weather"
         },
         {
-          "id": "omarchy.indicators"
+          "id": "omarchy.indicators",
+          "alwaysShow": true
         }
       ],
       "right": [
@@ -62,6 +65,9 @@
         },
         {
           "id": "omarchy.power"
+        },
+        {
+          "id": "obsy.waypaper"
         },
         {
           "id": "obsy.notification-center"
