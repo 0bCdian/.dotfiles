@@ -36,3 +36,6 @@ require("custom.keybinds")
 -- nwg-displays support (generated files)
 require("workspaces")
 require("monitors")
+
+-- After monitors.lua so nwg-displays regenerating it can't re-enable VRR on the BenQ (workspace animation judder).
+hl.monitor({ output = "DP-1", mode = "3840x2560@119.99", position = "2560x0", scale = 1.6, vrr = 0 })
