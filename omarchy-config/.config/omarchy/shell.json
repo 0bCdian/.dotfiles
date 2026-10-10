@@ -1,7 +1,8 @@
 {
   "version": 1,
   "disabledPlugins": [
-    "omarchy.background"
+    "omarchy.background",
+    "omarchy.lock"
   ],
   "idle": {
     "screensaver": 0,
@@ -75,5 +76,13 @@
       ]
     }
   },
-  "plugins": []
+  "plugins": [
+    {
+      "id": "io.github.sirjul1337.lock-explorer",
+      "design": "rain"
+    }
+  ],
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer"
+  ]
 }

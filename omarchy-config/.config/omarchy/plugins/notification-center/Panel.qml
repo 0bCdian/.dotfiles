@@ -298,12 +298,13 @@ Panel {
     function toggleDnd(): string { root.toggleDnd(); return "ok" }
   }
 
-  WidgetButton {
+  BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
     fontFamily: root.fontFamily
-    text: root.liveCount > 0 ? root.bellGlyph + " " + root.liveCount : root.bellGlyph
+    text: root.bellGlyph
+    tooltipText: root.liveCount > 0 ? root.liveCount + " notifications" : "Notifications"
     active: root.dnd
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.RightButton) root.toggleDnd()
