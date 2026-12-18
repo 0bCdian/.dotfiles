@@ -1,4 +1,5 @@
-theme = gruvboxMaterial
+# Colors come from the current Omarchy theme, re-rendered on every switch.
+config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
 shell-integration = fish
 shell-integration-features = true
 font-size = 14
@@ -15,7 +16,6 @@ clipboard-write = allow
 clipboard-trim-trailing-spaces = true
 clipboard-paste-protection = true
 copy-on-select = clipboard
-cursor-color = #EBDBB2
 cursor-style = bar
 cursor-style-blink = true
 cursor-click-to-move = true
