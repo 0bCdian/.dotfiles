@@ -18,7 +18,9 @@ BarWidget {
   readonly property int slots: 10
 
   // Fork: "style": "dots" draws each workspace as a dot colored by its state,
-  // and "part": "layout" draws only the layout button, for a second entry.
+  // and "part": "layout" draws only the layout button, for a second entry. Dots
+  // take workspace numbers as global, as this Hyprland config does, rather than
+  // in blocks per monitor: a bar shows the workspaces open on its own monitor.
   readonly property bool dots: setting("style", "") === "dots"
   readonly property bool layoutOnly: setting("part", "") === "layout"
 
@@ -91,6 +93,13 @@ BarWidget {
   // them come workspaces that are only visiting: those of a monitor that is
   // unplugged, which had no room to join this one's.
   function workspaceIds() {
+    if (root.dots) {
+      return Hyprland.workspaces.values
+        .filter(function(w) { return w.id > 0 && w.monitor && w.monitor.name === root.monitorName })
+        .map(function(w) { return w.id })
+        .sort(function(left, right) { return left - right })
+    }
+
     var base = root.block * root.slots
     var ids = [base + 1, base + 2, base + 3, base + 4, base + 5]
     var guests = []
@@ -116,7 +125,7 @@ BarWidget {
   }
 
   function focusWorkspace(id) {
-    if (root.blockOf(id) === root.block) {
+    if (!root.dots && root.blockOf(id) === root.block) {
       root.dispatch("o.workspaces.focus(" + root.slotOf(id) + ", \"" + root.monitorName + "\")")
     } else {
       root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
@@ -289,7 +298,7 @@ BarWidget {
         Layout.topMargin: firstGuest && root.vertical ? Style.space(6) : 0
 
         bar: root.bar
-        foreground: !root.dots ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : shown ? Commons.Color.accent : occupied ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : Commons.Color.bar.background
+        foreground: !root.dots ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : shown && root.monitor.focused ? Commons.Color.accent : shown || occupied ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : Commons.Color.bar.background
         text: root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
         opacity: root.dots || occupied || shown ? 1 : 0.5
         horizontalMargin: 6
@@ -297,7 +306,7 @@ BarWidget {
         fixedWidth: root.vertical ? root.barSize : Style.space(20)
         fixedHeight: root.barSize
         onPressed: function() {
-          if (shown) root.cycleLayout()
+          if (shown && !root.dots) root.cycleLayout()
           else root.focusWorkspace(modelData)
         }
         onWheelMoved: function(delta) { root.scrollWorkspaces(delta) }
