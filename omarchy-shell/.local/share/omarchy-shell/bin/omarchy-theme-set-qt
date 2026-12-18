@@ -5,6 +5,31 @@
 
 set -euo pipefail
 
+# Fork: no qtengine here. KDE apps (Dolphin, Okular, ...) run under
+# QT_QPA_PLATFORMTHEME=kde and read kdeglobals, so put the same rendered palette
+# there. Only the color groups and the scheme/icon names are replaced.
+KDEGLOBALS="${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals"
+PALETTE="$HOME/.local/state/omarchy/current/theme/qtengine.colors"
+
+if [[ -f $PALETTE && -f $KDEGLOBALS ]] && command -v kwriteconfig6 >/dev/null; then
+  kde_icons="breeze-dark"
+  [[ $(omarchy-theme-color mode 2>/dev/null) == "light" ]] && kde_icons="breeze"
+  if [[ $(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null) == "gruvbox-material" && -d $HOME/.icons/Gruvbox-Plus-Dark ]]; then
+    kde_icons="Gruvbox-Plus-Dark"
+  fi
+
+  target=$(realpath "$KDEGLOBALS")
+  staged=$(mktemp "$target.XXXXXX")
+  trap 'rm -f "$staged"' EXIT
+  awk '/^\[/ { drop = /^\[(Colors|ColorEffects):/ || /^\[WM\]/ } !drop' "$target" >"$staged"
+  awk '/^\[/ { keep = /^\[(Colors|ColorEffects):/ } keep' "$PALETTE" >>"$staged"
+  kwriteconfig6 --file "$staged" --group General --key ColorScheme Omarchy
+  kwriteconfig6 --file "$staged" --group General --key ColorSchemeHash --delete
+  kwriteconfig6 --file "$staged" --group Icons --key Theme "$kde_icons"
+  chmod 644 "$staged"
+  mv "$staged" "$target"
+fi
+
 # qtengine follows the theme's qtengine.colors on its own, but takes the icon
 # theme from its config. Only that key is written, so the rest of the file stays
 # the user's, and the write is what makes running Qt apps reload their icons.
