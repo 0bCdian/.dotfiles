@@ -571,9 +571,7 @@ Panel {
     // popup follows wherever the widget is placed.
     centerOnBar: false
     focusTarget: panel.loadedContent
-    // Fork: 480 -> 540 to fit the hero row now that heroRight flows after
-    // heroLeft instead of being pinned to the right edge.
-    contentWidth: panel.fittedContentWidth(Style.space(540))
+    contentWidth: panel.fittedContentWidth(Style.space(480))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
@@ -658,10 +656,8 @@ Panel {
         Column {
           id: heroRight
           width: Math.max(Style.space(190), weatherStats.implicitWidth)
-          // Fork: flow after heroLeft; right-anchoring collides with the 64px icon /
-          // 56px temperature once AppText measures them with native rendering.
-          anchors.left: heroLeft.right
-          anchors.leftMargin: Style.space(20)
+          anchors.right: parent.right
+          anchors.rightMargin: Style.space(20)
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(12)
 

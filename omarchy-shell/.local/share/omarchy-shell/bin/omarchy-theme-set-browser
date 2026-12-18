@@ -3,6 +3,10 @@
 # omarchy:summary=Apply the current theme color to Chromium, Chrome, Edge, and Brave
 # omarchy:hidden=true
 
+# Fork: the root half only runs from the packaged path, which a vendored tree
+# does not have; without this every theme change fails at a pkexec prompt.
+[[ -x /usr/bin/omarchy-theme-set-browser-policy ]] || exit 0
+
 source "$OMARCHY_PATH/install/helpers/browser-policy.sh"
 
 CHROMIUM_THEME=$HOME/.local/state/omarchy/current/theme/chromium.theme

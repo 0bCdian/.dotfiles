@@ -103,7 +103,8 @@ Cruft I would not reinstall: `cursor_bin.zs-old` (268 MB backup).
 The shell itself is a stowed copy of the omarchy dev tree (omacom/omarchy,
 `4.0.0.alpha`) under `omarchy-shell/.local/share/omarchy-shell`, not a package.
 It runs on Quickshell (`quickshell-git`) and expects `omasnap`, `hyprpicker`,
-`slurp`, `grim`, `gpu-screen-recorder` on `PATH`.
+`slurp`, `grim`, `gpu-screen-recorder`, `inotifywait` (`inotify-tools`) and `mpv` on
+`PATH`. `omasnap` must be recent enough to know `--notify` (2026-12 or later).
 
 Plugins (`omarchy plugin list`, only non-default ones):
 
@@ -120,7 +121,6 @@ wallpaper), `omarchy.active-window`, `omarchy.dropbox`, `omarchy.elsewhen`,
 Local patches on top of the stock shell (lost on a plain upstream update, all
 in commits `eaa79e4` and `dd06755`):
 
-- `Tray.qml`: tray icons drawn at `Style.space(15)` instead of 12.
 - `~/.config/hypr/hyprland/rules.lua`: `no_anim` layer rule for `omarchy-menu` so the menu fade is not captured in screenshots.
 - `shell.json`: `omarchy.indicators` has `alwaysShow: true` (keeps the stop-recording button from moving; upstream issue omacom/omarchy#9291).
 

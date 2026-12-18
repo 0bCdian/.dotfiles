@@ -20,10 +20,10 @@ object at all and talks to the service from outside:
 
 | what | where |
 |------|-------|
-| unread (still on screen) | `~/.local/state/omarchy/notifications/*.json`, one file per live toast |
-| recent history | `~/.local/state/omarchy/notifications/history/*.json` |
+| unread (still on screen) | `~/.local/state/omarchy/notifications/live.json`, array |
+| recent history | `~/.local/state/omarchy/notifications/history.json`, array, newest first |
 | DND | `omarchy-shell notifications isDnd` / `toggleDnd` |
-| dismiss / clear | `omarchy-shell notifications dismiss <summary>` / `dismissAll` + `clear` |
+| dismiss / clear | `omarchy-shell notifications dismiss <summary>` / `dismissAll`; history has no clear call, so archived rows are hidden until the shell restarts |
 
 State is polled (500 ms while the panel is open, 1.5 s otherwise) because the
 service emits nothing an outside plugin can subscribe to.
@@ -45,9 +45,8 @@ on.
 
 ## Settings
 
-`limit` (default 10) — how many recent notifications to list. The service only
-keeps ten on disk, so raising it past 10 shows more only while extra toasts are
-live.
+`limit` (default 10) — how many recent notifications to list. The service keeps
+up to 100 closed notifications for 24 hours.
 
 ## Deploying
 

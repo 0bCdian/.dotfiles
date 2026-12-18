@@ -14,9 +14,7 @@ fi
 # preview. Omasnap reads that toast's text from this catalog itself:
 #   omarchy-i18n capture.screenshotSaved, omarchy-i18n capture.screenshotSavedCopied,
 #   omarchy-i18n capture.screenshotOpen, omarchy-i18n capture.screenshotEdit
-# Fork: the omasnap in ~/.local/bin predates --notify ("Unknown option
-# 'notify'"), so the capture menu did nothing. Re-add once omasnap is rebuilt.
-omasnap_args=()
+omasnap_args=(--notify)
 for arg in "$@"; do
   case "$arg" in
     copy) omasnap_args+=(--copy) ;;

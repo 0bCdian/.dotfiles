@@ -527,8 +527,7 @@ stop_screenrecording() {
 
     omarchy-notification-send "$(omarchy-i18n capture.recordingSaved)" "$(recording_details "$filename")" \
       -t 10000 "${image_args[@]}" \
-      --action "$(omarchy-i18n capture.recordingOpen)" omaview open \
-      --action "$(omarchy-i18n capture.recordingCut)" omacut \
+      --action "$(omarchy-i18n capture.recordingOpen)" mpv -- \
       --with "$filename"
 
     # The shell loads the preview into memory when the toast appears and never

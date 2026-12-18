@@ -17,6 +17,10 @@ if (( EUID != 0 )) && [[ " $(id -Gn) " != *" wheel "* ]]; then
   exit 0
 fi
 
+# Fork: the root half only runs from the packaged path, which a vendored tree
+# does not have; without this every theme change fails at a pkexec prompt.
+[[ -x /usr/bin/omarchy-theme-set-splash-colors ]] || exit 0
+
 declare -A palette=()
 while IFS=$'\t' read -r key value; do
   palette[$key]=$value

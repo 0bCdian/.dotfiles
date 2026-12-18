@@ -45,7 +45,7 @@ open_image() {
   local path="$1"
 
   [[ -r $path ]] || exit 1
-  exec omasnap "$path"  # Fork: installed omasnap lacks --notify
+  exec omasnap --notify "$path"
 }
 
 open_text() {

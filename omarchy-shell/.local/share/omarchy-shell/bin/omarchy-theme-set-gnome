@@ -27,19 +27,20 @@ set_if_changed() {
 
 if [[ $mode == "light" ]]; then
   set_if_changed color-scheme "prefer-light"
-  set_if_changed gtk-theme "Adwaita"
+  gtk_theme="Adwaita"
 else
   set_if_changed color-scheme "prefer-dark"
-  set_if_changed gtk-theme "Adwaita-dark"
+  gtk_theme="Adwaita-dark"
 fi
-
-# Every theme uses the Adwaita icons, which GTK brings along.
-set_if_changed icon-theme "Adwaita"
+icon_theme="Adwaita"
 
 # Fork: gruvbox-material ships a real matching GTK + icon theme, so native
-# GTK/Qt widgets pick up the actual palette instead of generic Adwaita.
+# GTK/Qt widgets pick up the actual palette instead of generic Adwaita. Pick
+# before writing: set_if_changed compares with a snapshot taken at the start.
 if [[ $(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null) == "gruvbox-material" ]] &&
   [[ -d $HOME/.themes/Gruvbox-Material-Dark ]] && [[ -d $HOME/.icons/Gruvbox-Plus-Dark ]]; then
-  set_if_changed gtk-theme "Gruvbox-Material-Dark"
-  set_if_changed icon-theme "Gruvbox-Plus-Dark"
+  gtk_theme="Gruvbox-Material-Dark"
+  icon_theme="Gruvbox-Plus-Dark"
 fi
+set_if_changed gtk-theme "$gtk_theme"
+set_if_changed icon-theme "$icon_theme"
