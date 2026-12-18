@@ -3,13 +3,29 @@ return {
   priority = 1000,
   lazy = false,
   ---@type snacks.Config
+  keys = {
+    {
+      "<leader>e",
+      function()
+        local explorer = Snacks.picker.get({ source = "explorer" })[1]
+        if explorer then
+          explorer:close()
+        elseif vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) ~= "" then
+          Snacks.explorer.reveal() -- on the current file, even outside cwd
+        else
+          Snacks.explorer()
+        end
+      end,
+      desc = "Toggle file explorer",
+    },
+  },
   opts = {
     -- your configuration comes here
     -- or leave it empty to use the default settings
     -- refer to the configuration section below
     bigfile = { enabled = true },
     dashboard = { enabled = true },
-    explorer = { enabled = false },
+    explorer = { enabled = true, replace_netrw = true },
     indent = {
       enabled = true,
       only_scope = false,
@@ -36,12 +52,13 @@ return {
     },
     input = { enabled = true },
     picker = {
-      enabled = false,
+      enabled = true,
       sources = {
         explorer = {
+          hidden = true, -- else files under dot dirs can't be revealed
           layout = {
             layout = {
-              position = "left",
+              position = "right",
             },
           },
         },
