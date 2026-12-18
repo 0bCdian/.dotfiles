@@ -17,30 +17,29 @@ COLORS_FILE="$THEME_DIR/colors.toml"
 # legacy light.mode marker beside it, or background luminance for user themes.
 mode=$(omarchy-theme-color --file "$COLORS_FILE" mode)
 
+current_dconf=$(dconf dump /org/gnome/desktop/interface/ 2>/dev/null || true)
+set_if_changed() {
+  local key="$1" value="$2"
+
+  [[ $'\n'$current_dconf$'\n' == *$'\n'"$key='$value'"$'\n'* ]] && return 0
+  gsettings set org.gnome.desktop.interface "$key" "$value"
+}
+
 if [[ $mode == "light" ]]; then
-  gsettings set org.gnome.desktop.interface color-scheme "prefer-light"
-  gtk_theme="Adwaita"
+  set_if_changed color-scheme "prefer-light"
+  set_if_changed gtk-theme "Adwaita"
 else
-  gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
-  gtk_theme="Adwaita-dark"
+  set_if_changed color-scheme "prefer-dark"
+  set_if_changed gtk-theme "Adwaita-dark"
 fi
 
-# gruvbox-material ships a real matching GTK theme (unlike most bundled
-# themes, which only get dark/light mode here); use it so native GTK/Qt
-# widgets (e.g. tray submenus under QT_QPA_PLATFORMTHEME=gtk3) pick up the
-# actual palette instead of falling back to generic Adwaita.
-icon_theme="Yaru-blue"
+# Every theme uses the Adwaita icons, which GTK brings along.
+set_if_changed icon-theme "Adwaita"
+
+# Fork: gruvbox-material ships a real matching GTK + icon theme, so native
+# GTK/Qt widgets pick up the actual palette instead of generic Adwaita.
 if [[ $(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null) == "gruvbox-material" ]] &&
   [[ -d $HOME/.themes/Gruvbox-Material-Dark ]] && [[ -d $HOME/.icons/Gruvbox-Plus-Dark ]]; then
-  gtk_theme="Gruvbox-Material-Dark"
-  icon_theme="Gruvbox-Plus-Dark"
-fi
-gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme"
-
-# Change gnome icon theme color
-GNOME_ICONS_THEME=$HOME/.local/state/omarchy/current/theme/icons.theme
-if [[ -f $GNOME_ICONS_THEME ]]; then
-  gsettings set org.gnome.desktop.interface icon-theme "$(<$GNOME_ICONS_THEME)"
-else
-  gsettings set org.gnome.desktop.interface icon-theme "$icon_theme"
+  set_if_changed gtk-theme "Gruvbox-Material-Dark"
+  set_if_changed icon-theme "Gruvbox-Plus-Dark"
 fi

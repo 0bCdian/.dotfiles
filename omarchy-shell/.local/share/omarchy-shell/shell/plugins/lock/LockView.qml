@@ -1,8 +1,5 @@
 import QtQuick
 import QtQuick.Effects
-import Quickshell
-import Quickshell.Hyprland
-import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -13,6 +10,8 @@ Item {
   property string backgroundPath: ""
   property string videoPosterPath: ""
   property int backgroundVersion: 0
+  property string backgroundVersionPrefix: "v"
+  property size wallpaperDecodeSize: Qt.size(0, 0)
   property bool fingerprintConfigured: false
   property bool fingerprintUnavailable: false
   property bool authenticatingPassword: false
@@ -20,19 +19,11 @@ Item {
   property int failedAttempts: 0
   property bool inputEnabled: true
   property bool loadBackground: true
-  // A locked session blanks the displays after a few seconds. Nothing is
-  // visible from then until the user wakes it, so a video must not keep
-  // decoding through what is usually the longest part of a lock.
-  property bool displaysBlank: false
-  property bool powerSaverActive: false
   property string passwordText: ""
   property bool syncingPasswordText: false
-  property string userName: ""
-  property real shakeOffset: 0
-  property string keyboardLabel: ""
-  property string keyboardFull: ""
+  property bool viewReady: false
 
-  readonly property string placeholderText: "Enter Password"
+  readonly property string placeholderText: Commons.I18n.t("lock.enterPassword")
   readonly property int fieldWidth: 381
   readonly property int fieldHeight: 67
   readonly property int outlineThickness: 3
@@ -53,8 +44,8 @@ Item {
     ? Border.surfaceSpec("lock", "border-error", Commons.Color.lock.borderError, root.outlineThickness, "border-alpha")
     : Border.surfaceSpec("lock", "border-active", Commons.Color.lock.borderActive, root.outlineThickness, "border-alpha")
 
+  // A video wallpaper shows its still poster: nothing plays behind the lock.
   readonly property bool video: Util.isVideoPath(root.backgroundPath)
-  readonly property bool feedActive: root.video && root.loadBackground && !root.displaysBlank && !root.powerSaverActive
 
   signal submitPassword(string password)
   signal passwordTextEdited(string password)
@@ -84,57 +75,35 @@ Item {
     syncingPasswordText = false
   }
 
+  // The field loses focus while a password is checked (it is disabled then),
+  // and forcing focus onto it would not stick until the check ends.
+  function restorePasswordFocus() {
+    if (inputEnabled && passwordInput.enabled && !passwordInput.activeFocus) forcePasswordFocus()
+  }
+
   onPasswordTextChanged: syncPasswordText()
+  // Shake on a wrong password, not on initial construction or reset to 0.
+  onFailedAttemptsChanged: {
+    if (!viewReady) return
+    if (failedAttempts > 0 && !Style.reduceMotion) {
+      shakeAnimation.restart()
+    } else {
+      shakeAnimation.stop()
+      shakeTransform.x = 0
+    }
+  }
   onInputEnabledChanged: {
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
   }
-  onErrorStateChanged: if (errorState) shakeAnim.restart()
+
+  // A VT switch, which the NVIDIA driver forces around every suspend, takes the
+  // keyboard away and Qt drops the field's focus with it. Nothing gives it back
+  // when the keyboard returns, so typing went nowhere until the field was clicked.
+  Window.onActiveFocusItemChanged: Qt.callLater(restorePasswordFocus)
   Component.onCompleted: {
+    viewReady = true
     syncPasswordText()
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
-    refreshKeyboardLayout()
-  }
-
-  function refreshKeyboardLayout() {
-    if (!keyboardQueryProc.running) keyboardQueryProc.running = true
-  }
-
-  Connections {
-    target: Hyprland
-    function onRawEvent(event) {
-      if (!event || !event.name) return
-      if (String(event.name).indexOf("activelayout") !== -1) root.refreshKeyboardLayout()
-    }
-  }
-
-  Process {
-    id: keyboardQueryProc
-    command: ["bash", "-lc", "hyprctl -j devices 2>/dev/null | sed -n '/keyboards/,$p' | head -200"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        var match = String(text || "").match(/"active_keymap":\s*"([^"]+)"/)
-        if (!match) return
-        root.keyboardFull = match[1]
-        root.keyboardLabel = match[1].split(/\s+/)[0].substring(0, 3).toUpperCase()
-      }
-    }
-  }
-
-  Timer {
-    interval: 10000
-    running: true
-    repeat: true
-    onTriggered: root.refreshKeyboardLayout()
-  }
-
-  SequentialAnimation {
-    id: shakeAnim
-    NumberAnimation { target: root; property: "shakeOffset"; to: -14; duration: 50 }
-    NumberAnimation { target: root; property: "shakeOffset"; to: 14; duration: 50 }
-    NumberAnimation { target: root; property: "shakeOffset"; to: -7; duration: 40 }
-    NumberAnimation { target: root; property: "shakeOffset"; to: 7; duration: 40 }
-    NumberAnimation { target: root; property: "shakeOffset"; to: 0; duration: 30 }
   }
 
   // Measures the masked password at full size; passwordDotScale compares this
@@ -157,13 +126,16 @@ Item {
       anchors.fill: parent
       path: root.loadBackground ? (root.video ? root.videoPosterPath : root.backgroundPath) : ""
       version: root.backgroundVersion
+      versionPrefix: root.backgroundVersionPrefix
       // Decode only once sized, at the lock's own size: an unsized first
       // request decoded the file at its native resolution, then again once
       // sized. That size is what the lock service keeps decoded ahead of the
       // lock, so the first frame has the wallpaper.
       cached: true
       constrainDecode: true
-      decodeSize: Qt.size(width, height)
+      decodeSize: root.wallpaperDecodeSize.width > 0 && root.wallpaperDecodeSize.height > 0
+        ? root.wallpaperDecodeSize
+        : Qt.size(width, height)
     }
 
     MultiEffect {
@@ -177,25 +149,6 @@ Item {
       contrast: -0.08
     }
 
-    // The cached poster stays behind the feed when policy pauses playback,
-    // the module is unavailable, or a new connection has not received a frame.
-    Loader {
-      id: feedLoader
-      objectName: "lockFeedLoader"
-      anchors.fill: parent
-      active: root.feedActive
-      source: "LockFeedSurface.qml"
-      visible: status === Loader.Ready
-    }
-
-    // The feed item cannot be sampled by MultiEffect on every renderer.
-    // Keep video wallpapers visible and darken them slightly for legibility.
-    Rectangle {
-      anchors.fill: feedLoader
-      visible: root.video
-      color: "#22000000"
-    }
-
     MouseArea {
       anchors.fill: parent
       hoverEnabled: true
@@ -203,83 +156,30 @@ Item {
       onPositionChanged: root.wakeRequested()
     }
 
-    Row {
-      id: islands
-      anchors {
-        horizontalCenter: parent.horizontalCenter
-        horizontalCenterOffset: root.shakeOffset
-        verticalCenter: parent.verticalCenter
-      }
-      spacing: 10
-
-      BorderSurface {
-        id: leftIsland
-        height: root.fieldHeight
-        anchors.verticalCenter: parent.verticalCenter
-        color: Commons.Color.lock.background
-        borderSpec: Border.surfaceSpec("lock", "border", Commons.Color.lock.border, root.outlineThickness, "border-alpha")
-        radius: Style.cornerRadius
-        padding: 18
-        implicitWidth: leftContent.implicitWidth + leftPadding + rightPadding + borderLeft + borderRight
-        width: implicitWidth
-        clip: true
-
-        Row {
-          id: leftContent
-          anchors.centerIn: parent
-          spacing: 8
-
-          AppText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: ""
-            color: Commons.Color.lock.text
-            font.family: Style.font.family
-            font.pixelSize: root.fieldFontSize
-          }
-          AppText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.userName
-            textFormat: Text.PlainText
-            color: Commons.Color.lock.text
-            font.family: Style.font.family
-            font.pixelSize: root.fieldFontSize
-          }
-          Rectangle {
-            visible: root.keyboardLabel.length > 0
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: parent.height * 0.5
-            color: Commons.Color.lock.text
-            opacity: 0.3
-          }
-          AppText {
-            visible: root.keyboardLabel.length > 0
-            anchors.verticalCenter: parent.verticalCenter
-            text: "󰌌"
-            color: Commons.Color.lock.text
-            font.family: Style.font.family
-            font.pixelSize: root.fieldFontSize
-          }
-          AppText {
-            visible: root.keyboardLabel.length > 0
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.keyboardLabel
-            textFormat: Text.PlainText
-            color: Commons.Color.lock.text
-            font.family: Style.font.family
-            font.pixelSize: root.fieldFontSize
-          }
-        }
-      }
-
     BorderSurface {
       id: inputField
       width: root.fieldWidth
       height: root.fieldHeight
+      anchors.centerIn: parent
       color: Commons.Color.lock.background
       borderSpec: root.inputBorderSpec
       radius: Style.cornerRadius
       clip: true
+
+      transform: Translate {
+        id: shakeTransform
+
+        // A head shaking no: four swings that die down, 250ms in all.
+        SequentialAnimation on x {
+          id: shakeAnimation
+          running: false
+          NumberAnimation { to: -14; duration: Style.duration(45); easing.type: Easing.OutQuad }
+          NumberAnimation { to: 12; duration: Style.duration(65); easing.type: Easing.InOutSine }
+          NumberAnimation { to: -8; duration: Style.duration(55); easing.type: Easing.InOutSine }
+          NumberAnimation { to: 4; duration: Style.duration(45); easing.type: Easing.InOutSine }
+          NumberAnimation { to: 0; duration: Style.duration(40); easing.type: Easing.OutQuad }
+        }
+      }
 
       TextInput {
         id: passwordInput
@@ -342,7 +242,7 @@ Item {
       AppText {
         textFormat: Text.PlainText
         anchors.fill: passwordInput
-        text: root.authenticatingPassword ? "Checking…" : (root.failureMessage.length > 0 ? root.failureMessage : root.placeholderText)
+        text: root.authenticatingPassword ? Commons.I18n.t("lock.checking") : (root.failureMessage.length > 0 ? root.failureMessage : root.placeholderText)
         visible: passwordInput.text.length === 0
         color: root.authenticatingPassword ? Commons.Color.lock.text : (root.failureMessage.length > 0 ? Commons.Color.lock.textError : Commons.Color.lock.placeholder)
         font.family: Style.font.family
@@ -374,7 +274,6 @@ Item {
         verticalAlignment: Text.AlignVCenter
       }
     }
-    }
 
     // The crossed-out icon has no meaning to a user who has never seen it — it
     // is not intuitive that it signals a broken reader — so the words carry the
@@ -382,12 +281,11 @@ Item {
     AppText {
       objectName: "fingerprintUnavailableNotice"
       textFormat: Text.PlainText
-      // inputField lives inside the islands Row, so it is not an anchor sibling.
-      anchors.top: islands.bottom
+      anchors.top: inputField.bottom
       anchors.topMargin: 18
-      x: islands.x + inputField.x + (inputField.width - width) / 2
+      anchors.horizontalCenter: inputField.horizontalCenter
       visible: root.fingerprintConfigured && root.fingerprintUnavailable
-      text: "Fingerprint reader unavailable"
+      text: Commons.I18n.t("lock.fingerprintUnavailable")
       color: Commons.Color.lock.textError
       font.family: Style.font.family
       font.pixelSize: Style.font.heading

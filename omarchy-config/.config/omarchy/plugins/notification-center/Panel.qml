@@ -10,18 +10,18 @@ import qs.Ui
 //
 // Omarchy's own notification bar widget was removed from core in fc4caf3c and
 // republished as omacom.notification-center, but that plugin still binds to
-// service.pendingModel / service.pastModel, which ab57ad65 deleted when
-// history moved to the last ten entries on disk.
+// service.pendingModel / service.pastModel, which no longer exist.
 //
 // Since 1702cf0b a third-party bar-widget gets no notifications service at
 // all: bar.shell.firstPartyServiceFor() only answers for full-bar ("bar" kind)
 // plugins, and even then proxies just doNotDisturb / setDoNotDisturb. So this
 // talks to the service the way any outside client does:
 //
-//   live      -> one JSON file per toast on screen, popupStateDir/*.json
-//   history   -> one JSON file per archived notification, popupStateDir/history
+//   live      -> live.json, the cards on screen (JSON array, ts in seconds)
+//   history   -> history.json, closed cards newest first (same row shape plus
+//                closed_ts), written by the Omapager engine
 //   dnd       -> `omarchy-shell notifications isDnd` / `toggleDnd`
-//   dismiss   -> `omarchy-shell notifications dismiss|dismissAll|clear`
+//   dismiss   -> `omarchy-shell notifications dismiss|dismissAll`
 //
 // Search, the hidden-key dismissal trick, and the polled refresh are lifted
 // from Shavanced/omarchy-notification-center-plugin (MIT), which solves the
@@ -41,10 +41,10 @@ Panel {
   property var liveEntries: []
   readonly property int liveCount: liveEntries.length
 
-  // Mirrors Service.qml: popupStateDir = stateDir + "notifications/", and
-  // historyDir sits one level below it.
-  readonly property string popupDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
-  readonly property string historyDir: popupDir + "/history"
+  // Rows live in stateDir/live.json and stateDir/history.json (see above).
+  readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
+  readonly property string liveFile: stateDir + "/live.json"
+  readonly property string historyFile: stateDir + "/history.json"
   readonly property int historyLimit: Math.max(1, Number(setting("limit", 10)) || 10)
 
   property string query: ""
@@ -70,36 +70,28 @@ Panel {
   function refresh() {
     if (pollProc.running) return
     pollProc.command = ["bash", "-c",
-      "awk 1 \"$1\"/*.json 2>/dev/null\n" +
+      "cat \"$1\" 2>/dev/null\n" +
       "echo @@dnd\n" +
       "omarchy-shell notifications isDnd 2>/dev/null\n" +
       "echo @@hist\n" +
-      "awk 1 \"$2\"/*.json 2>/dev/null\n" +
-      "true", "--", root.popupDir, root.historyDir]
+      "cat \"$2\" 2>/dev/null\n" +
+      "true", "--", root.liveFile, root.historyFile]
     pollProc.running = true
   }
 
-  function parseLines(raw) {
-    var out = []
-    var lines = String(raw || "").split("\n")
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim()
-      if (!line) continue
-      try {
-        var value = JSON.parse(line)
-        if (value && typeof value === "object") out.push(value)
-      } catch (e) {
-        // Torn write from a crash mid-save — skip the line, keep the rest.
-      }
+  function parseArray(raw) {
+    try {
+      var value = JSON.parse(String(raw || "").trim() || "[]")
+      return Array.isArray(value) ? value.filter(function(e) { return e && typeof e === "object" }) : []
+    } catch (e) {
+      // Torn write: keep the previous rows until the next poll.
+      return []
     }
-    return out
   }
 
   function applyPoll(text) {
     var parts = String(text || "").split(/^@@(?:dnd|hist)$/m)
-    root.liveEntries = parseLines(parts[0]).filter(function(e) {
-      return Number(e.originalId === undefined ? e.id : e.originalId) >= 0
-    })
+    root.liveEntries = parseArray(parts[0])
     root.dnd = String(parts[1] || "").trim() === "on"
     root.lastRaw = parts[2] || ""
     root.rebuild()
@@ -113,8 +105,7 @@ Panel {
   }
 
   function rowKey(e) {
-    var id = e.originalId !== undefined && e.originalId !== null ? e.originalId : (e.id || 0)
-    return String(id) + ":" + String(e.timestamp || 0)
+    return String(e.key || "") + ":" + String(e.timestamp || 0)
   }
 
   // Strip the inline <img> markup senders embed, and for Chromium-derived
@@ -145,8 +136,8 @@ Panel {
       image: String(e.image || ""),
       glyph: String(e.glyph || ""),
       urgency: typeof e.urgency === "number" ? e.urgency : 1,
-      originalId: e.originalId !== undefined && e.originalId !== null ? e.originalId : (e.id || 0),
-      timestamp: Number(e.timestamp || 0),
+      key: String(e.key || ""),
+      timestamp: Math.round(Number(e.ts || e.closed_ts || 0) * 1000),
       live: live === true
     }
   }
@@ -164,7 +155,7 @@ Panel {
       out.push(lrow)
     }
 
-    var archived = parseLines(root.lastRaw)
+    var archived = parseArray(root.lastRaw)
     for (var j = 0; j < archived.length; j++) {
       var row = normalize(archived[j], false)
       var key = rowKey(row)
@@ -207,14 +198,15 @@ Panel {
   }
 
   function clearAll() {
-    hiddenKeys = ({})
-    lastRaw = ""
+    // The engine has no "clear history" call, so hide every archived row here
+    // (forgotten when the shell restarts) and dismiss what is on screen.
+    var hidden = ({})
+    var archived = parseArray(lastRaw)
+    for (var i = 0; i < archived.length; i++) hidden[rowKey(normalize(archived[i], false))] = true
+    hiddenKeys = hidden
     liveEntries = []
-    rows = []
-    if (cmdProc.running) return
-    cmdProc.command = ["bash", "-c",
-      "omarchy-shell -q notifications dismissAll; omarchy-shell -q notifications clear"]
-    cmdProc.running = true
+    rebuild()
+    ipc(["dismissAll"])
   }
 
   function dismissRow(row) {
