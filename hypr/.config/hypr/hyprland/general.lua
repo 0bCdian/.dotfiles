@@ -119,14 +119,14 @@ hl.config({
 			enabled = true,
 			range = 50,
 			offset = "0 4",
-			render_power = 10,
+			render_power = 4,
 			color = "rgba(00000027)",
 		},
 
 		-- Dim
 		dim_inactive = true,
-		dim_strength = 0.05,
-		dim_special = 0.07,
+		dim_strength = 0.15,
+		dim_special = 0.5,
 	},
 
 	input = {
