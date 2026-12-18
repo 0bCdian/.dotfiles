@@ -117,10 +117,12 @@ hl.config({
 
 		shadow = {
 			enabled = true,
-			range = 50,
-			offset = "0 4",
-			render_power = 4,
-			color = "rgba(00000027)",
+			-- Dark and cast down-right, after worm/picom. Floating windows only:
+			-- rules.lua sets no_shadow on tiled ones.
+			range = 28,
+			offset = "8 10",
+			render_power = 2,
+			color = "rgba(000000b0)",
 		},
 
 		-- Dim

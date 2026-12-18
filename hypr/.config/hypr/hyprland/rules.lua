@@ -156,6 +156,8 @@ hl.layer_rule({ match = { namespace = "omarchy-keyboard-panel-dismiss" }, no_ani
 -- from adding a second, conflicting transition on top.
 hl.layer_rule({ match = { namespace = "omarchy-bar" },        no_anim = true })
 
+hl.layer_rule({ match = { namespace = "omarchy-bar-shadow" }, no_anim = true })
+
 -- Transparent ghosts quattro maps while dragging/reordering bar widgets. They
 -- follow the pointer, so a Hyprland layer animation lags them behind the cursor.
 hl.layer_rule({ match = { namespace = "omarchy-bar-drag-ghost" }, no_anim = true })
