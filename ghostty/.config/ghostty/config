@@ -2,7 +2,7 @@
 config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
 shell-integration = fish
 shell-integration-features = true
-font-size = 14
+font-size = 12
 font-family = "JetBrainsMono Nerd Font"
 window-padding-x = 12
 window-padding-y = 6
