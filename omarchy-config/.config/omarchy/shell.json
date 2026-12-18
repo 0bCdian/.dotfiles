@@ -1,43 +1,35 @@
 {
-  "version": 1,
-  "disabledPlugins": [
-    "omarchy.background",
-    "omarchy.lock"
-  ],
-  "idle": {
-    "screensaver": 0,
-    "lock": 0
-  },
   "bar": {
-    "id": "omarchy.bar",
-    "position": "top",
-    "transparent": false,
+    "background": "opaque",
     "centerAnchor": "omarchy.clock",
+    "id": "omarchy.bar",
     "layout": {
-      "left": [
-        {
-          "id": "omarchy.menu"
-        },
-        {
-          "id": "omarchy.workspaces"
-        }
-      ],
       "center": [
         {
           "id": "omarchy.media"
         },
         {
-          "id": "omarchy.clock",
-          "format": "ddd HH:mm",
           "birthYear": 1996,
+          "format": "ddd HH:mm",
+          "id": "omarchy.clock",
           "lifeExpectancy": 90
         },
         {
           "id": "omarchy.weather"
         },
         {
-          "id": "omarchy.indicators",
-          "alwaysShow": true
+          "alwaysShow": true,
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerBegin": [],
+      "centerEnd": [],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
         }
       ],
       "right": [
@@ -74,15 +66,26 @@
           "id": "obsy.notification-center"
         }
       ]
-    }
+    },
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer"
+  ],
+  "disabledPlugins": [
+    "omarchy.background",
+    "omarchy.lock"
+  ],
+  "idle": {
+    "lock": 0,
+    "screensaver": 0
   },
   "plugins": [
     {
       "id": "io.github.sirjul1337.lock-explorer",
-      "design": "rain"
+      "design": "vhs",
+      "blankMs": 60000
     }
   ],
-  "cloneSourceRestores": [
-    "io.github.sirjul1337.lock-explorer"
-  ]
+  "version": 1
 }
