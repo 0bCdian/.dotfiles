@@ -4,15 +4,55 @@
     "centerAnchor": "omarchy.clock",
     "id": "omarchy.bar",
     "layout": {
-      "center": [
+      "center": [],
+      "centerBegin": [],
+      "centerEnd": [],
+      "left": [
         {
-          "id": "omarchy.media"
+          "id": "omarchy.menu",
+          "tone": "dark"
         },
         {
-          "birthYear": 1996,
-          "format": "ddd HH:mm",
-          "id": "omarchy.clock",
-          "lifeExpectancy": 90
+          "id": "obsy.cozy-separator",
+          "shape": "s-close"
+        },
+        {
+          "id": "omarchy.workspaces",
+          "style": "dots"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "back"
+        },
+        {
+          "id": "omarchy.workspaces",
+          "part": "layout"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "s-open"
+        },
+        {
+          "id": "obsy.search",
+          "type": "command",
+          "text": " Search",
+          "onClick": "vicinae toggle",
+          "fontSize": 16,
+          "horizontalMargin": 2,
+          "tone": "dark"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "close"
+        },
+        {
+          "id": "omarchy.active-window",
+          "maxWidth": 520
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.media"
         },
         {
           "id": "omarchy.weather"
@@ -20,21 +60,31 @@
         {
           "alwaysShow": true,
           "id": "omarchy.indicators"
-        }
-      ],
-      "centerBegin": [],
-      "centerEnd": [],
-      "left": [
-        {
-          "id": "omarchy.menu"
         },
         {
-          "id": "omarchy.workspaces"
-        }
-      ],
-      "right": [
+          "id": "obsy.cozy-separator",
+          "shape": "open"
+        },
         {
-          "id": "omarchy.tray"
+          "id": "omarchy.tray",
+          "tone": "dark"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "s-close"
+        },
+        {
+          "id": "obsy.memory",
+          "type": "command",
+          "exec": "free -m | awk '/^Mem/{printf \"󰍛 %dM\",$3}'",
+          "interval": 5,
+          "onClick": "xdg-terminal-exec btop",
+          "fontSize": 16,
+          "horizontalMargin": 2
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
         },
         {
           "id": "omarchy.agents",
@@ -45,13 +95,26 @@
           }
         },
         {
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
+        },
+        {
           "id": "omarchy.bluetooth"
         },
         {
           "id": "omarchy.network"
         },
         {
-          "id": "omarchy.audio"
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
+        },
+        {
+          "id": "omarchy.audio",
+          "showPercent": true
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
         },
         {
           "id": "omarchy.monitor"
@@ -64,10 +127,22 @@
         },
         {
           "id": "obsy.notification-center"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "s-open"
+        },
+        {
+          "birthYear": 1996,
+          "format": "'󰥔' ddd HH:mm",
+          "id": "omarchy.clock",
+          "lifeExpectancy": 90,
+          "tone": "dark"
         }
       ]
     },
-    "position": "top"
+    "position": "top",
+    "style": "cozytile"
   },
   "cloneSourceRestores": [
     "io.github.sirjul1337.lock-explorer"

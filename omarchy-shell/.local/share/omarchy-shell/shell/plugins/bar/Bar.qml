@@ -1,3 +1,4 @@
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -72,6 +73,13 @@ Item {
   property string glassSyncedLook: ""
   property int barConfigSerial: 0
   property string position: "top"
+  // Fork: bar.style "cozytile" in shell.json floats the bar off its edge with
+  // rounded ends and a shadow, in two tones: an entry with "tone": "dark" sits
+  // on bar.background, the rest on bar.raised. Horizontal bars only.
+  property string style: ""
+  readonly property bool cozy: style === "cozytile" && !vertical
+  readonly property int insetEdge: cozy ? 15 : 0
+  readonly property int insetSide: cozy ? 60 : 0
   // Resolves through fontconfig at paint time (Style.font.family defaults
   // to "monospace"), so changing the system font (via `omarchy-font-set`)
   // updates the bar without a reload.
@@ -289,6 +297,7 @@ Item {
     api.fontFamily = Qt.binding(function() { return root.fontFamily })
     api.position = Qt.binding(function() { return root.position })
     api.vertical = Qt.binding(function() { return root.vertical })
+    api.cozy = Qt.binding(function() { return root.cozy })
     api.barHidden = Qt.binding(function() { return root.barHidden })
     api.sessionLocked = Qt.binding(function() { return root.sessionLocked })
     api.barSize = Qt.binding(function() { return root.barSize })
@@ -666,8 +675,10 @@ Item {
     var y = scenePoint ? scenePoint.y : 0
     if (!window || !window.screen) return { x: x, y: y }
 
-    if (root.position === "bottom")
-      y += Math.max(0, window.screen.height - window.height)
+    x += root.insetSide
+    if (root.position === "top") y += root.insetEdge
+    else if (root.position === "bottom")
+      y += Math.max(0, window.screen.height - window.height - root.insetEdge)
     else if (root.position === "right")
       x += Math.max(0, window.screen.width - window.width)
 
@@ -822,7 +833,7 @@ Item {
   readonly property var screenBarSizes: {
     var sizes = ({})
     var screens = Quickshell.screens
-    for (var i = 0; i < screens.length; i++) sizes[screens[i].name] = root.thicknessFor(screens[i])
+    for (var i = 0; i < screens.length; i++) sizes[screens[i].name] = root.thicknessFor(screens[i]) + root.insetEdge
     return sizes
   }
 
@@ -844,6 +855,7 @@ Item {
     var config = Util.isPlainObject(barConfig) ? barConfig : fallbackBarConfig
 
     position = normalizePosition(config.position)
+    style = String(config.style || "")
     // opaque, glassy or none; a config from before background says
     // transparent instead.
     var look = config.background || (config.transparent === false ? "opaque" : "none")
@@ -1384,8 +1396,10 @@ Item {
       if (position === "right") x -= Math.max(0, screen.width - thickness)
       return BarModel.dragDistanceOutside({ x: x, y: y }, thickness, screen.height)
     }
-    if (position === "bottom") y -= Math.max(0, screen.height - thickness)
-    return BarModel.dragDistanceOutside({ x: x, y: y }, screen.width, thickness)
+    x -= insetSide
+    if (position === "bottom") y -= Math.max(0, screen.height - thickness - insetEdge)
+    else y -= insetEdge
+    return BarModel.dragDistanceOutside({ x: x, y: y }, screen.width - insetSide * 2, thickness)
   }
 
   // Arming closes the dragged widget's room, and disarming opens it again
@@ -1915,6 +1929,46 @@ Item {
     return Math.round(thicknessFor(screen) * 1.5)
   }
 
+  // The floating bar's shadow, on a surface of its own so the bar's stays the
+  // strip that panels and drags measure from.
+  Variants {
+    model: root.cozy && !root.barHidden && !root.transparent ? Quickshell.screens : []
+
+    delegate: Component {
+      PanelWindow {
+        required property var modelData
+
+        screen: modelData
+        color: "transparent"
+        surfaceFormat.opaque: false
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "omarchy-bar-shadow"
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+
+        anchors {
+          top: root.position === "top"
+          bottom: root.position === "bottom"
+          left: true
+          right: true
+        }
+        implicitHeight: root.insetEdge + root.thicknessFor(screen) + 30
+
+        RectangularShadow {
+          x: root.insetSide
+          y: root.position === "top" ? root.insetEdge : parent.height - height - root.insetEdge
+          width: parent.width - root.insetSide * 2
+          height: root.thicknessFor(modelData)
+          radius: height * 8 / 30
+          blur: 22
+          offset: Qt.vector2d(0, 3)
+          color: "#a0000000"
+        }
+      }
+    }
+  }
+
   component BarMistPanel: PanelWindow {
     id: mistWindow
 
@@ -1979,10 +2033,10 @@ Item {
     // thick a notch floor makes it.
     // qmllint disable unresolved-type
     margins {
-      top: root.barHidden && barWindow.surfaceEdge === "top" ? -barWindow.surfaceThickness : 0
-      bottom: root.barHidden && barWindow.surfaceEdge === "bottom" ? -barWindow.surfaceThickness : 0
-      left: root.barHidden && barWindow.surfaceEdge === "left" ? -barWindow.surfaceThickness : 0
-      right: root.barHidden && barWindow.surfaceEdge === "right" ? -barWindow.surfaceThickness : 0
+      top: barWindow.surfaceEdge !== "top" ? 0 : root.barHidden ? -barWindow.surfaceThickness : root.insetEdge
+      bottom: barWindow.surfaceEdge !== "bottom" ? 0 : root.barHidden ? -barWindow.surfaceThickness : root.insetEdge
+      left: root.barHidden && barWindow.surfaceEdge === "left" ? -barWindow.surfaceThickness : root.insetSide
+      right: root.barHidden && barWindow.surfaceEdge === "right" ? -barWindow.surfaceThickness : root.insetSide
     }
     // qmllint enable unresolved-type
 
@@ -2178,7 +2232,28 @@ Item {
 
       Rectangle {
         anchors.fill: parent
-        color: root.transparent ? "transparent" : (root.glassy ? root.glassBackground : root.background)
+        radius: root.cozy ? height * 8 / 30 : 0
+        color: root.transparent ? "transparent" : (root.glassy ? root.glassBackground : root.cozy ? Commons.Color.bar.raised : root.background)
+      }
+
+      // The dark, rounded ends, as wide as the margin outside the first and
+      // last widgets.
+      Rectangle {
+        visible: root.cozy && !root.transparent && !root.glassy
+        width: Style.space(8)
+        height: parent.height
+        topLeftRadius: height * 8 / 30
+        bottomLeftRadius: topLeftRadius
+        color: root.background
+      }
+      Rectangle {
+        visible: root.cozy && !root.transparent && !root.glassy
+        anchors.right: parent.right
+        width: Style.space(8)
+        height: parent.height
+        topRightRadius: height * 8 / 30
+        bottomRightRadius: topRightRadius
+        color: root.background
       }
 
       // Fills a clear or glassy bar with the theme background while the Quake
@@ -3305,6 +3380,15 @@ Item {
     }
 
     HoverHandler { id: moduleHover }
+
+    Rectangle {
+      visible: root.cozy && !root.transparent && !root.glassy && slot.region !== "tray" && !!slot.entry && slot.entry.tone === "dark"
+      y: Math.round((slot.height - height) / 2)
+      // A pixel over, under the next slot, so fractional widths leave no seam.
+      width: slot.width + 1
+      height: root.barSize
+      color: root.background
+    }
 
     // The widget at its own size. Lifted out by a drag, it folds away with
     // its room.

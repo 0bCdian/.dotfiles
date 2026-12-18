@@ -717,6 +717,9 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: root.outputIcon()
+    labelTrailing: true
+    labelText: root.setting("showPercent", false) === true && root.hasOutput && !root.vertical
+      ? (root.outputMuted ? "M" : Math.round(root.outputVolume * 100) + "%") : ""
     onPressed: function(b) {
       if (b === Qt.RightButton) root.toggleAllMuted()
       else root.toggle()

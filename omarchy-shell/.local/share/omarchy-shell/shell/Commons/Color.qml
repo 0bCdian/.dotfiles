@@ -93,6 +93,9 @@ QtObject {
   readonly property QtObject bar: QtObject {
     property color background: root.composed("bar.background", "bar.background-alpha", root.background, 1.0)
     property color text: root.pick("bar.text", root.foreground)
+    // Fork: the lighter of the cozytile bar's two tones. Mixed from the theme
+    // rather than read from it, so every theme has one.
+    property color raised: root.pick("bar.raised", Util.mix(background, text, 0.115))
     property color active: root.pick("bar.active", root.urgent)
   }
   readonly property QtObject popups: QtObject {

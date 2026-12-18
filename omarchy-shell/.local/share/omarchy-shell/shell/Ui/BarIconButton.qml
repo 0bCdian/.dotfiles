@@ -12,6 +12,8 @@ WidgetButton {
   readonly property real visualIconSize: Style.bar.iconSize
   readonly property real canvasSize: Math.max(visualIconSize, opticalSize)
   property string labelText: ""
+  // Fork: puts the label after the icon instead of before it.
+  property bool labelTrailing: false
   property bool debugOpticalBounds: Quickshell.env("OMARCHY_DEBUG_BAR_ICONS") === "1"
   // The empty canvas either side of a full-size icon, and of a narrow one
   // (the battery).
@@ -62,8 +64,9 @@ WidgetButton {
       text: root.labelText
       font.family: root.fontFamily
       font.pixelSize: root.fontSize
+      font.bold: !!root.bar && root.bar.cozy === true
       color: root.active && root.useActiveColor ? root.activeColor : root.foreground
-      x: root.labelInset
+      x: root.labelTrailing ? content.width - root.labelInset - implicitWidth : root.labelInset
       // The figures center on the icon, measured as OpticalGlyph measures.
       y: parent.height / 2 - (baselineOffset + (figureMetrics.tightBoundingRect.y + figureMetrics.tightBoundingRect.height / 2) / 100)
       renderType: Text.NativeRendering
@@ -78,7 +81,7 @@ WidgetButton {
 
     Item {
       id: opticalCanvas
-      x: root.labelExtent
+      x: root.labelTrailing ? 0 : root.labelExtent
       width: root.canvasSize
       height: root.canvasSize
 

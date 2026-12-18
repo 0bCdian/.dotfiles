@@ -43,6 +43,7 @@ BarWidget {
       property real dim: activePlayer && activePlayer.isPlaying ? 1 : 1.5
       color: Qt.darker(root.bar.barForeground, dim)
       font.family: root.bar.fontFamily
+      font.bold: !!root.bar && root.bar.cozy === true
       font.pixelSize: Style.font.body
       Behavior on dim {
         enabled: !root.bar || root.bar.foregroundAnimationEnabled
@@ -64,6 +65,7 @@ BarWidget {
         text: root.title + (root.artist ? "  ·  " + root.artist : "")
         color: root.bar.barForeground
         font.family: root.bar.fontFamily
+        font.bold: !!root.bar && root.bar.cozy === true
         font.pixelSize: Style.font.body
         anchors.verticalCenter: parent.verticalCenter
 

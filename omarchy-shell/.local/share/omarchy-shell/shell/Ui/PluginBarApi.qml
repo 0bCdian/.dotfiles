@@ -18,6 +18,7 @@ QtObject {
   property string fontFamily: ""
   property string position: "top"
   property bool vertical: false
+  property bool cozy: false
   property bool barHidden: false
   property bool sessionLocked: false
   property int barSize: 0

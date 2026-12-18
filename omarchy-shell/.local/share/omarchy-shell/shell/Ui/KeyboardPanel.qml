@@ -201,7 +201,8 @@ PanelWindow {
   readonly property point anchorScreenPos: {
     const _ = anchorWatcher.transform  // reactive dependency
     if (!anchorItem || !anchorWindow) return Qt.point(0, 0)
-    return anchorItem.mapToItem(anchorWindow.contentItem, 0, 0)
+    var point = anchorItem.mapToItem(anchorWindow.contentItem, 0, 0)
+    return Qt.point(point.x + barInsetX, point.y + (barPos === "top" ? barInsetY : 0))
   }
   readonly property real anchorW: anchorItem ? anchorItem.width : 0
   readonly property real anchorH: anchorItem ? anchorItem.height : 0
@@ -234,6 +235,12 @@ PanelWindow {
     var maxHeight = root.availableCardHeight > 0 ? root.availableCardHeight : desired
     return Math.round(Math.min(desired, maxHeight))
   }
+
+  // Fork: how far a floating bar's surface sits in from the screen's edges;
+  // zero for a bar that spans its edge.
+  readonly property bool barHorizontal: barPos === "top" || barPos === "bottom"
+  readonly property real barInsetX: barHorizontal && barW > 0 ? Math.max(0, (screenW - barW) / 2) : 0
+  readonly property real barInsetY: barHorizontal && barH > 0 ? Math.max(0, barThickness - barH) : 0
 
   // Desired top-left of the card in screen coordinates. For the
   // perpendicular axis (away-from-bar) we anchor to the bar strip's edge
@@ -273,8 +280,8 @@ PanelWindow {
         : (sectionAlign === "end" ? screenH - drawnHeight - margin
           : anchorScreenPos.y + anchorH / 2 - drawnHeight / 2)
     } else { // "top" (default) or "bottom"
-      x = sectionAlign === "start" ? margin
-        : (sectionAlign === "end" ? screenW - contentWidth - margin
+      x = sectionAlign === "start" ? Math.max(margin, barInsetX)
+        : (sectionAlign === "end" ? screenW - contentWidth - Math.max(margin, barInsetX)
           : anchorScreenPos.x + anchorW / 2 - contentWidth / 2)
       y = barPos === "bottom" ? screenH - barThickness - drawnHeight - gap : barThickness + gap
     }
@@ -421,9 +428,9 @@ PanelWindow {
     }
 
     function barPoint(px, py) {
-      if (root.barPos === "bottom") return Qt.point(px, py - (root.screenH - root.barH))
+      if (root.barPos === "bottom") return Qt.point(px - root.barInsetX, py - (root.screenH - root.barH - root.barInsetY))
       if (root.barPos === "right") return Qt.point(px - (root.screenW - root.barW), py)
-      return Qt.point(px, py)
+      return Qt.point(px - root.barInsetX, py - root.barInsetY)
     }
 
     function pressTargetAt(px, py) {

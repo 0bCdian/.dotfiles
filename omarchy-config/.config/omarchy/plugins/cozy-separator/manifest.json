@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "obsy.cozy-separator",
+  "name": "Cozy separator",
+  "version": "0.1.0",
+  "author": "obsy",
+  "license": "MIT",
+  "description": "Cozytile-style divider between the bar's two tones",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Separator.qml"
+  },
+  "barWidget": {
+    "displayName": "Cozy separator",
+    "description": "Shapes: back, slash, open, close, s-open, s-close",
+    "category": "Layout",
+    "allowMultiple": true,
+    "defaults": { "shape": "slash" },
+    "schema": []
+  }
+}

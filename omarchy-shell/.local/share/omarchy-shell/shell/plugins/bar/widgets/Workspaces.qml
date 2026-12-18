@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
@@ -15,6 +16,17 @@ BarWidget {
   // default/hypr/monitor-workspaces.lua). Each bar shows its own monitor's block,
   // numbered 1-10, and the one that monitor shows, whichever monitor has focus.
   readonly property int slots: 10
+
+  // Fork: "style": "dots" draws each workspace as a dot colored by its state,
+  // and "part": "layout" draws only the layout button, for a second entry.
+  readonly property bool dots: setting("style", "") === "dots"
+  readonly property bool layoutOnly: setting("part", "") === "layout"
+
+  function layoutGlyph(mode) {
+    if (mode === "scrolling") return "\udb81\udd6d"
+    if (mode === "floating") return "\udb81\uddb2"
+    return "\udb81\udd6e"
+  }
 
   readonly property var monitor: {
     var window = root.QsWindow.window
@@ -248,12 +260,19 @@ BarWidget {
     id: grid
     anchors.fill: parent
     anchors.rightMargin: root.trailingGap
-    columns: root.vertical ? 1 : root.workspaceIds().length
+    columns: root.vertical || root.layoutOnly ? 1 : root.workspaceIds().length
     columnSpacing: root.vertical ? 0 : Style.space(1)
     rowSpacing: root.vertical ? Style.space(2) : 0
 
+    WidgetButton {
+      visible: root.layoutOnly
+      bar: root.bar
+      text: root.layoutGlyph(root.activeMode)
+      onPressed: function() { root.cycleLayout() }
+    }
+
     Repeater {
-      model: root.workspaceIds()
+      model: root.layoutOnly ? [] : root.workspaceIds()
 
       WidgetButton {
         required property int modelData
@@ -270,8 +289,9 @@ BarWidget {
         Layout.topMargin: firstGuest && root.vertical ? Style.space(6) : 0
 
         bar: root.bar
-        text: shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
-        opacity: occupied || shown ? 1 : 0.5
+        foreground: !root.dots ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : shown ? Commons.Color.accent : occupied ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : Commons.Color.bar.background
+        text: root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
+        opacity: root.dots || occupied || shown ? 1 : 0.5
         horizontalMargin: 6
         verticalPadding: 6
         fixedWidth: root.vertical ? root.barSize : Style.space(20)
