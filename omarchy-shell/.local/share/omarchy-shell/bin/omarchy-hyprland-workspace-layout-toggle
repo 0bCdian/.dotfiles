@@ -99,6 +99,7 @@ fi
 
 # The titlebar plugin is loaded while the config loads, so a session whose config
 # predates that, or that could not load it then, needs a reload to bring it in.
-if (( APPLIED )) && [[ $NEW_MODE == "floating" ]] && ! hyprctl plugin list -j 2>/dev/null | jq -e 'any(.[]?; .name == "hyprbars")' >/dev/null 2>&1; then
+# Fork: skipped where the plugin isn't installed, or every switch would reload.
+if (( APPLIED )) && [[ $NEW_MODE == "floating" && -e /usr/lib/omarchy-hyprland-titlebars/titlebars.so ]] && ! hyprctl plugin list -j 2>/dev/null | jq -e 'any(.[]?; .name == "hyprbars")' >/dev/null 2>&1; then
   omarchy-restart-hyprctl
 fi

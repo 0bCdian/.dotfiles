@@ -33,6 +33,12 @@ require("custom.general")
 require("custom.rules")
 require("custom.keybinds")
 
+-- Omarchy's per-workspace layouts (tiling / floating / scrolling), which the
+-- bar's layout button and omarchy-hyprland-workspace-layout-toggle call through
+-- o.workspace_mode. Only this module: the rest of omarchy's config isn't loaded.
+package.path = os.getenv("HOME") .. "/.local/share/omarchy-shell/?.lua;" .. package.path
+require("default.hypr.workspace-layouts")
+
 -- nwg-displays support (generated files)
 require("workspaces")
 require("monitors")
