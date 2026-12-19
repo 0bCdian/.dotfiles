@@ -280,8 +280,11 @@ PanelWindow {
         : (sectionAlign === "end" ? screenH - drawnHeight - margin
           : anchorScreenPos.y + anchorH / 2 - drawnHeight / 2)
     } else { // "top" (default) or "bottom"
-      x = sectionAlign === "start" ? Math.max(margin, barInsetX)
-        : (sectionAlign === "end" ? screenW - contentWidth - Math.max(margin, barInsetX)
+      // Under a floating bar each panel hangs from its own button, held within
+      // the bar's ends.
+      x = barInsetX > 0 ? Math.max(barInsetX, Math.min(anchorScreenPos.x + anchorW / 2 - contentWidth / 2, screenW - barInsetX - contentWidth))
+        : sectionAlign === "start" ? margin
+        : (sectionAlign === "end" ? screenW - contentWidth - margin
           : anchorScreenPos.x + anchorW / 2 - contentWidth / 2)
       y = barPos === "bottom" ? screenH - barThickness - drawnHeight - gap : barThickness + gap
     }

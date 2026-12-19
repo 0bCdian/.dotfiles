@@ -22,7 +22,7 @@ BarWidget {
   readonly property bool scrolling: scrollAnim.running
 
   function close() { popupOpen = false }
-  property real maxLabelWidth: 180
+  property real maxLabelWidth: Number(setting("maxWidth", 180))
 
   visible: hasMedia
   implicitWidth: hasMedia ? row.implicitWidth + Style.space(14) : 0
@@ -70,25 +70,32 @@ BarWidget {
         anchors.verticalCenter: parent.verticalCenter
 
         property bool needsScroll: implicitWidth > scrollClip.width
+        width: scrollAnim.running ? implicitWidth : scrollClip.width
+        elide: scrollAnim.running ? Text.ElideNone : Text.ElideRight
 
-        // Each frame of the scroll redraws the bar, so it only runs while the
-        // track is playing and this bar surface is actually visible on screen.
-        NumberAnimation on x {
+        // Fork: the title rests, elided, and scrolls only under the pointer:
+        // to its end and back, so it never leaves an empty gap.
+        SequentialAnimation on x {
           id: scrollAnim
-          running: labelText.needsScroll && root.isPlaying && root.visible && !!root.bar && !root.bar.barHidden && !root.underFullscreen && !root.bar.sessionLocked && !root.popupOpen && !root.bar.vertical && !Style.reduceMotion
+          running: labelText.needsScroll && mouseArea.containsMouse && root.visible && !!root.bar && !root.bar.barHidden && !root.underFullscreen && !root.bar.sessionLocked && !root.popupOpen && !root.bar.vertical && !Style.reduceMotion
           // Stopped, the title reads from its start again.
           onRunningChanged: if (!running) labelText.x = 0
           loops: Animation.Infinite
-          duration: Style.duration(Math.max(6000, labelText.implicitWidth * 25))
-          from: scrollClip.width
-          to: -labelText.implicitWidth
-          easing.type: Easing.Linear
+          PauseAnimation { duration: 350 }
+          NumberAnimation {
+            to: scrollClip.width - labelText.implicitWidth
+            duration: Math.max(1, (labelText.implicitWidth - scrollClip.width) * 18)
+          }
+          PauseAnimation { duration: 1200 }
+          NumberAnimation { to: 0; duration: 400; easing.type: Easing.OutCubic }
+          PauseAnimation { duration: 1200 }
         }
       }
     }
   }
 
   MouseArea {
+    id: mouseArea
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: root.activePlayer ? Qt.PointingHandCursor : Qt.ArrowCursor

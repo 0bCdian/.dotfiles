@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.Commons
 import qs.Ui
 
@@ -25,6 +26,23 @@ BarWidget {
   // far side, so the icons already showing keep their click targets. A
   // centered widget grows both ways and keeps the end-fixed arrangement.
   readonly property bool fixedAtStart: fixedEdge === "start"
+
+  // Fork: hovering any widget named in "revealWith" on the same bar reveals the
+  // hidden indicators too, so a segment they share opens as one.
+  readonly property var revealWith: setting("revealWith", [])
+  readonly property bool neighborHovered: {
+    var slots = bar && bar.moduleSlots ? bar.moduleSlots : []
+    var window = root.QsWindow.window
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i]
+      if (slot && revealWith.indexOf(slot.moduleName) !== -1 && slot.hovered && bar.slotWindow(slot) === window) return true
+    }
+    return false
+  }
+  onNeighborHoveredChanged: {
+    if (neighborHovered) hoverRevealHeld = true
+    else indicatorHideTimer.restart()
+  }
 
   signal refreshRequested()
 
@@ -220,7 +238,7 @@ BarWidget {
   Timer {
     id: indicatorHideTimer
     interval: 120
-    onTriggered: if (!root.indicatorAreaHovered && !root.indicatorItemHovered) root.hoverRevealHeld = false
+    onTriggered: if (!root.indicatorAreaHovered && !root.indicatorItemHovered && !root.neighborHovered) root.hoverRevealHeld = false
   }
 
   Component.onCompleted: {

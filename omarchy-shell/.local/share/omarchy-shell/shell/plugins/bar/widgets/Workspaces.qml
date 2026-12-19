@@ -21,7 +21,11 @@ BarWidget {
   // and "part": "layout" draws only the layout button, for a second entry. Dots
   // take workspace numbers as global, as this Hyprland config does, rather than
   // in blocks per monitor: a bar shows the workspaces open on its own monitor.
-  readonly property bool dots: setting("style", "") === "dots"
+  // "roman" draws a numeral instead, and "roman-dots" a numeral in the dot.
+  readonly property string look: setting("style", "")
+  readonly property bool numerals: look === "roman" || look === "roman-dots"
+  readonly property bool dots: look === "dots" || numerals
+  readonly property var romanNumerals: ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
   readonly property bool layoutOnly: setting("part", "") === "layout"
 
   function layoutGlyph(mode) {
@@ -284,6 +288,7 @@ BarWidget {
       model: root.layoutOnly ? [] : root.workspaceIds()
 
       WidgetButton {
+        id: workspaceButton
         required property int modelData
 
         readonly property var workspace: root.workspaceById(modelData)
@@ -298,12 +303,31 @@ BarWidget {
         Layout.topMargin: firstGuest && root.vertical ? Style.space(6) : 0
 
         bar: root.bar
-        foreground: !root.dots ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : shown && root.monitor.focused ? Commons.Color.accent : shown || occupied ? (root.bar ? root.bar.barForeground : Commons.Color.foreground) : Commons.Color.bar.background
-        text: root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
+        readonly property color barText: root.bar ? root.bar.barForeground : Commons.Color.foreground
+        readonly property color stateColor: shown && root.monitor.focused ? Commons.Color.accent
+          : shown || occupied ? barText : Commons.Color.bar.background
+        foreground: !root.dots ? barText
+          : root.look === "roman-dots" ? (shown || occupied ? Commons.Color.bar.background : barText)
+          : root.look === "roman" && !shown && !occupied ? Util.alpha(barText, 0.45) : stateColor
+        text: root.numerals ? (root.romanNumerals[modelData] || String(modelData)) : root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
         opacity: root.dots || occupied || shown ? 1 : 0.5
         horizontalMargin: 6
         verticalPadding: 6
-        fixedWidth: root.vertical ? root.barSize : Style.space(20)
+        fontSize: root.look === "roman-dots" ? Math.round(Style.font.body * 0.8) : Style.font.body
+        fixedWidth: root.vertical ? root.barSize
+          : root.look === "roman-dots" ? pill.width + Style.space(6)
+          : root.numerals ? labelWidth + Style.space(12) : Style.space(20)
+
+        Rectangle {
+          id: pill
+          z: -1
+          visible: root.look === "roman-dots"
+          anchors.centerIn: parent
+          height: Math.round(root.barSize * 0.64)
+          width: Math.max(height, Math.ceil(workspaceButton.labelWidth) + Style.space(9))
+          radius: height / 2
+          color: workspaceButton.stateColor
+        }
         fixedHeight: root.barSize
         onPressed: function() {
           if (shown && !root.dots) root.cycleLayout()

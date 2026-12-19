@@ -18,7 +18,7 @@
         },
         {
           "id": "omarchy.workspaces",
-          "style": "dots"
+          "style": "roman-dots"
         },
         {
           "id": "obsy.cozy-separator",
@@ -52,14 +52,29 @@
       ],
       "right": [
         {
-          "id": "omarchy.media"
+          "id": "obsy.cozy-separator",
+          "shape": "open"
         },
         {
-          "id": "omarchy.weather"
+          "id": "omarchy.indicators",
+          "revealWith": [
+            "omarchy.media",
+            "omarchy.weather"
+          ],
+          "tone": "dark"
         },
         {
-          "alwaysShow": true,
-          "id": "omarchy.indicators"
+          "id": "omarchy.media",
+          "maxWidth": 260,
+          "tone": "dark"
+        },
+        {
+          "id": "omarchy.weather",
+          "tone": "dark"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "close"
         },
         {
           "id": "obsy.cozy-separator",

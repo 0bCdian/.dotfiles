@@ -44,6 +44,7 @@ QtObject {
   property var _targetBelongsToWindow: null
   property var _moduleWidgets: null
   property var _run: null
+  property var _barSizeFor: null
 
   function showTooltip(target, text) {
     if (_showTooltip) _showTooltip(target, String(text || ""))
@@ -92,6 +93,12 @@ QtObject {
 
   function moduleWidgets(id) {
     return _moduleWidgets ? _moduleWidgets(String(id || "")) : []
+  }
+
+  // Fork: the room the bar takes on a screen, its gap from the edge included,
+  // so a plugin's panel clears a floating bar.
+  function barSizeFor(screenName) {
+    return _barSizeFor ? _barSizeFor(screenName) : barSize
   }
 
   function run(command) {

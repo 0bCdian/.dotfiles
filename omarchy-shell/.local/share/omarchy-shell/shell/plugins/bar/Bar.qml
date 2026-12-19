@@ -447,7 +447,8 @@ Item {
         return String(requestedId || "") === String(moduleName || "")
           ? root.moduleWidgets(moduleName) : []
       },
-      _run: function(command) { root.run(command) }
+      _run: function(command) { root.run(command) },
+      _barSizeFor: function(screenName) { return root.barSizeFor(screenName) }
     })
     if (!api) return null
     root.bindPluginBarApi(api)
