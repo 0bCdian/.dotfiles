@@ -78,8 +78,10 @@ Item {
   // on bar.background, the rest on bar.raised.
   property string style: ""
   readonly property bool cozy: style === "cozytile"
-  // As far from its edge as from the windows: Hyprland's gaps_out.
-  readonly property int insetEdge: cozy ? 5 : 0
+  // As far from its edge as from the windows, where Hyprland's gaps_out (5)
+  // makes up the rest.
+  readonly property int insetEdge: cozy ? 10 : 0
+  readonly property int insetWindows: cozy ? insetEdge - 5 : 0
   // Its dark stretches: solid, a deeper tint on a glassy bar, and nothing on a
   // clear one. Everything that fills part of the bar goes by these two.
   readonly property bool seeThrough: transparent || glassy
@@ -2053,7 +2055,7 @@ Item {
     // An explicit zone instead of Auto, so it moves with the surface's
     // thickness in the same commit (settle below).
     exclusionMode: root.barHidden ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: surfaceThickness
+    exclusiveZone: surfaceThickness + root.insetWindows
 
     // sameWindow, not identity: the drag records the QsWindow interface of
     // the slot's window, which is not this PanelWindow object itself.
