@@ -72,7 +72,7 @@ hl.config({
 		gaps_out = 5,
 		gaps_workspaces = 50,
 
-		border_size = 1,
+		border_size = 0,
 		-- Live values. These used to be overridden by hyprland/colors.lua, which
 		-- loaded afterwards and silently won, so editing them here did nothing.
 		-- colors.lua was ii's generated theme file; nothing regenerates it now,
