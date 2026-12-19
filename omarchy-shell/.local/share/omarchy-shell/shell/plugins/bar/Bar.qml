@@ -78,7 +78,8 @@ Item {
   // on bar.background, the rest on bar.raised.
   property string style: ""
   readonly property bool cozy: style === "cozytile"
-  readonly property int insetEdge: cozy ? 15 : 0
+  // As far from its edge as from the windows: Hyprland's gaps_out.
+  readonly property int insetEdge: cozy ? 5 : 0
   // Its dark stretches: solid, a deeper tint on a glassy bar, and nothing on a
   // clear one. Everything that fills part of the bar goes by these two.
   readonly property bool seeThrough: transparent || glassy
@@ -2300,6 +2301,7 @@ Item {
       // the bar settles as the panel lands and clears as it retracts.
       Rectangle {
         anchors.fill: parent
+        radius: root.cozy ? barWindow.thickness * 8 / 30 : 0
         color: root.background
         visible: opacity > 0 && (root.transparent || root.glassy)
         opacity: root.consoleBlend
@@ -2706,11 +2708,12 @@ Item {
         readonly property bool edgeVertical: modelData === "left" || modelData === "right"
         readonly property int edgeSize: edgeVertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal
 
-        x: modelData === "right" ? parent.width - edgeSize : 0
-        y: modelData === "bottom" ? parent.height - edgeSize : 0
-        width: edgeVertical ? edgeSize : parent.width
-        height: edgeVertical ? parent.height : edgeSize
-        color: root.transparent ? "transparent" : root.background
+        x: !edgeVertical ? root.insetSide : modelData === "right" ? parent.width - edgeSize - root.insetEdge : root.insetEdge
+        y: edgeVertical ? root.insetSide : modelData === "bottom" ? parent.height - edgeSize - root.insetEdge : root.insetEdge
+        width: edgeVertical ? edgeSize : parent.width - root.insetSide * 2
+        height: edgeVertical ? parent.height - root.insetSide * 2 : edgeSize
+        radius: root.cozy ? edgeSize * 8 / 30 : 0
+        color: root.transparent ? "transparent" : root.cozy ? Commons.Color.bar.raised : root.background
         borderSpec: Border.flat(root.barForeground, 1)
         visible: opacity > 0
         opacity: root.barMoveCandidate === modelData ? (root.transparent ? 0.45 : 0.7) : 0
@@ -2862,7 +2865,7 @@ Item {
     anchors.margins: Style.space(1)
     color: root.transparent ? "transparent" : root.background
     borderSpec: Border.flat(root.barForeground, 1)
-    radius: Math.min(Style.cornerRadius, Math.min(width, height) / 2)
+    radius: Math.min(root.cozy ? Style.space(8) : Style.cornerRadius, Math.min(width, height) / 2)
     opacity: root.transparent ? 0.22 : 0.32
   }
 
@@ -2878,7 +2881,7 @@ Item {
     height: root.vertical ? Math.max(1, length) : across
     color: "transparent"
     borderSpec: Border.flat(dropInto ? Commons.Color.accent : root.barForeground, 1)
-    radius: Math.min(Style.cornerRadius, Math.min(width, height) / 2)
+    radius: Math.min(root.cozy ? Style.space(8) : Style.cornerRadius, Math.min(width, height) / 2)
     opacity: dropInto ? 1 : 0.5
   }
 
