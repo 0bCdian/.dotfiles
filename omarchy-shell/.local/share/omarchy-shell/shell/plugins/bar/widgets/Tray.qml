@@ -13,18 +13,27 @@ BarWidget {
   moduleName: "omarchy.tray"
 
   property bool expanded: false
-  // Fork: held a moment after the pointer leaves, so it can cross to a widget
-  // in "revealWith", which holds the drawer open too.
-  property bool drawerHovered: false
-  readonly property bool hoverWanted: drawerHovered || neighborHovered
-  onHoverWantedChanged: {
-    if (hoverWanted) expanded = true
-    else collapseTimer.restart()
+  // Fork: on the cozytile bar the arrow opens a panel of icons instead of
+  // sliding them out along the bar, where they ran into its middle. Only the
+  // first few pinned icons stay on the bar; the panel takes the rest.
+  readonly property bool dropdown: !!bar && bar.cozy === true
+  readonly property int maxPinned: Number(setting("maxPinned", 2))
+  readonly property var dropdownItems: dropdown ? bucket("pinned").slice(maxPinned).concat(bucket("drawer")) : []
+  property bool dropdownOpen: false
+  onDropdownItemsChanged: if (dropdownItems.length === 0) dropdownOpen = false
+
+  function pressArrow(button) {
+    var manage = button === Qt.RightButton || !dropdown || dropdownItems.length === 0
+    var wasOpen = manage ? managePopupOpen : dropdownOpen
+    if (button !== Qt.LeftButton && button !== Qt.RightButton) return
+    close()
+    if (wasOpen) return
+    if (manage) managePopupOpen = true
+    else dropdownOpen = true
   }
-  Timer {
-    id: collapseTimer
-    interval: 120
-    onTriggered: if (!root.hoverWanted) root.expanded = false
+
+  function arrowGlyph(position) {
+    return ({ top: "\uf078", bottom: "\uf077", left: "\uf054", right: "\uf053" })[position] || "\uf078"
   }
   property bool managePopupOpen: false
   property bool trayMenuOpen: false
@@ -34,8 +43,8 @@ BarWidget {
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property var pinnedIds: settings.pinned instanceof Array ? settings.pinned : []
   readonly property var hiddenIds: settings.hidden instanceof Array ? settings.hidden : []
-  readonly property var pinnedItems: bucket("pinned")
-  readonly property var drawerItems: bucket("drawer")
+  readonly property var pinnedItems: dropdown ? bucket("pinned").slice(0, maxPinned) : bucket("pinned")
+  readonly property var drawerItems: dropdown ? [] : bucket("drawer")
   readonly property var allItems: bucket("all")
   readonly property int drawerCount: drawerItems.length
   readonly property int trayItemExtent: Style.bar.iconSlot
@@ -155,6 +164,7 @@ BarWidget {
 
   function close() {
     managePopupOpen = false
+    dropdownOpen = false
     trayMenuOpen = false
   }
 
@@ -180,6 +190,8 @@ BarWidget {
     // children immediately, before any nested opener referencing them would
     // otherwise get torn down.
     resetTrayMenu()
+    // Before the menu opens, which takes the dropdown's place.
+    dropdownOpen = false
     activeTrayItem = item
     activeTrayAnchor = anchorItem
     trayMenuOpen = true
@@ -329,7 +341,7 @@ BarWidget {
         visible: root.hasDrawer
 
         HoverHandler {
-          onHoveredChanged: root.drawerHovered = hovered
+          onHoveredChanged: root.expanded = hovered
         }
 
         BarIconButton {
@@ -338,9 +350,9 @@ BarWidget {
           width: implicitWidth
           height: implicitHeight
           x: root.fixedAtStart ? root.revealExtent : 0
-          text: root.fixedAtStart ? "\uf054" : "\uf053"
+          text: root.dropdown ? root.arrowGlyph(root.bar.position) : root.fixedAtStart ? "\uf054" : "\uf053"
           onPressed: function(button) {
-            if (button === Qt.LeftButton || button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
+            root.pressArrow(button)
           }
         }
 
@@ -419,7 +431,7 @@ BarWidget {
         visible: root.hasDrawer
 
         HoverHandler {
-          onHoveredChanged: root.drawerHovered = hovered
+          onHoveredChanged: root.expanded = hovered
         }
 
         BarIconButton {
@@ -428,10 +440,10 @@ BarWidget {
           width: implicitWidth
           height: implicitHeight
           y: root.fixedAtStart ? root.revealExtent : 0
-          text: root.fixedAtStart ? "\uf054" : "\uf053"
-          textRotation: 90
+          text: root.dropdown ? root.arrowGlyph(root.bar.position) : root.fixedAtStart ? "\uf054" : "\uf053"
+          textRotation: root.dropdown ? 0 : 90
           onPressed: function(button) {
-            if (button === Qt.LeftButton || button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
+            root.pressArrow(button)
           }
         }
 
@@ -486,6 +498,48 @@ BarWidget {
           model: root.pinnedItems
           TrayItem {}
         }
+      }
+    }
+  }
+
+  PopupCard {
+    id: dropdownPopup
+    anchorItem: root
+    owner: root
+    bar: root.bar
+    open: root.dropdownOpen
+    property string hoveredName: ""
+    onOpenChanged: hoveredName = ""
+    contentWidth: dropdownPopup.fittedContentWidth(Math.max(dropdownGrid.implicitWidth, Style.space(132)) + dropdownPopup.verticalContentInset)
+    contentHeight: dropdownPopup.fittedContentHeight(dropdownColumn.implicitHeight)
+
+    Column {
+      id: dropdownColumn
+      anchors.fill: parent
+      spacing: Style.space(6)
+
+      Grid {
+        id: dropdownGrid
+        anchors.horizontalCenter: parent.horizontalCenter
+        columns: Math.max(1, Math.min(6, root.dropdownItems.length <= 4 ? root.dropdownItems.length : Math.ceil(Math.sqrt(root.dropdownItems.length))))
+
+        Repeater {
+          model: root.dropdownItems
+          TrayItem { inPanel: true }
+        }
+      }
+
+      // Names the icon under the pointer: the bar's tooltips only reach widgets
+      // on the bar. Always there, so the panel keeps its size.
+      AppText {
+        textFormat: Text.PlainText
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        text: dropdownPopup.hoveredName
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        elide: Text.ElideRight
       }
     }
   }
@@ -965,20 +1019,32 @@ BarWidget {
     id: trayItemRoot
 
     required property var modelData
+    // In the dropdown: larger, lit under the pointer, and its menu hangs from
+    // the tray, as the dropdown closes under it.
+    property bool inPanel: false
+    readonly property int extent: inPanel ? Style.space(32) : root.trayItemExtent
+    readonly property int iconExtent: inPanel ? Style.space(18) : Style.bar.iconSize
 
     visible: modelData.status !== Status.Passive
-    implicitWidth: visible ? root.trayItemExtent : 0
-    implicitHeight: visible ? root.trayItemExtent : 0
+    implicitWidth: visible ? extent : 0
+    implicitHeight: visible ? extent : 0
 
     function displayMenu(mouse) {
-      root.openTrayMenu(trayItemRoot.modelData, trayItemRoot, mouse)
+      root.openTrayMenu(trayItemRoot.modelData, inPanel ? root : trayItemRoot, mouse)
+    }
+
+    Rectangle {
+      visible: trayItemRoot.inPanel && mouseArea.containsMouse
+      anchors.fill: parent
+      radius: Math.max(2, Style.cornerRadius)
+      color: Style.hoverFillFor(root.foreground, root.foreground)
     }
 
     TrayIcon {
       x: Math.round((parent.width - width) / 2)
       y: Math.round((parent.height - height) / 2)
-      width: Style.bar.iconSize
-      height: Style.bar.iconSize
+      width: trayItemRoot.iconExtent
+      height: trayItemRoot.iconExtent
       icon: trayItemRoot.modelData.icon
     }
 
@@ -988,8 +1054,14 @@ BarWidget {
       acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
-      onEntered: if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
-      onExited: if (root.bar) root.bar.hideTooltip(trayItemRoot)
+      onEntered: {
+        if (trayItemRoot.inPanel) dropdownPopup.hoveredName = root.trayTooltip(modelData)
+        else if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
+      }
+      onExited: {
+        if (!trayItemRoot.inPanel) { if (root.bar) root.bar.hideTooltip(trayItemRoot) }
+        else if (dropdownPopup.hoveredName === root.trayTooltip(modelData)) dropdownPopup.hoveredName = ""
+      }
       onPressed: function(mouse) {
         if (mouse.button === Qt.RightButton) {
           trayItemRoot.displayMenu(mouse)
@@ -1005,6 +1077,7 @@ BarWidget {
           trayItemRoot.displayMenu(mouse)
         } else {
           trayItemRoot.modelData.activate()
+          root.dropdownOpen = false
         }
       }
       // A double-click's second click lands here, not in onClicked.

@@ -66,9 +66,6 @@
         },
         {
           "id": "omarchy.tray",
-          "revealWith": [
-            "omarchy.indicators"
-          ],
           "tone": "dark"
         },
         {
@@ -144,7 +141,7 @@
       ],
       "tray": []
     },
-    "position": "top",
+    "position": "left",
     "style": "cozytile"
   },
   "cloneSourceRestores": [
@@ -166,6 +163,8 @@
     },
     {
       "animationStyle": "zoom",
+      "backgroundMode": "desktop",
+      "closeButton": true,
       "hotCornerEnabled": false,
       "id": "expose.window-overview"
     }
