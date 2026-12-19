@@ -4,5 +4,8 @@
   // hide those rows. `when: "false"` runs the shell `false` command -> exit 1
   // -> condition fails -> row hidden. (learn.* rows just open URLs and are kept.)
   "install.webapp": { "when": "false" },
-  "remove.webapp":  { "when": "false" }
+  "remove.webapp":  { "when": "false" },
+
+  // Omasnap only sees the focused monitor; this one can cross monitors.
+  "trigger.capture.screenshot-span": {"icon":"󰍺","label":"Span Monitors","action":"~/.config/omarchy/extensions/capture-span.sh"}
 }
