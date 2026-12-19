@@ -1,67 +1,13 @@
 {
   "bar": {
-    "background": "opaque",
+    "background": "none",
     "centerAnchor": "omarchy.clock",
     "id": "omarchy.bar",
     "layout": {
-      "center": [],
-      "centerBegin": [],
-      "centerEnd": [],
-      "left": [
-        {
-          "id": "omarchy.menu",
-          "tone": "dark"
-        },
-        {
-          "id": "obsy.cozy-separator",
-          "shape": "s-close"
-        },
-        {
-          "id": "omarchy.workspaces",
-          "style": "roman-dots"
-        },
-        {
-          "id": "obsy.cozy-separator",
-          "shape": "back"
-        },
-        {
-          "id": "omarchy.workspaces",
-          "part": "layout"
-        },
-        {
-          "id": "obsy.cozy-separator",
-          "shape": "s-open"
-        },
-        {
-          "id": "obsy.search",
-          "type": "command",
-          "text": " Search",
-          "onClick": "vicinae toggle",
-          "fontSize": 16,
-          "horizontalMargin": 2,
-          "tone": "dark"
-        },
-        {
-          "id": "obsy.cozy-separator",
-          "shape": "close"
-        },
-        {
-          "id": "omarchy.active-window",
-          "maxWidth": 520
-        }
-      ],
-      "right": [
+      "center": [
         {
           "id": "obsy.cozy-separator",
           "shape": "open"
-        },
-        {
-          "id": "omarchy.indicators",
-          "revealWith": [
-            "omarchy.media",
-            "omarchy.weather"
-          ],
-          "tone": "dark"
         },
         {
           "id": "omarchy.media",
@@ -75,10 +21,47 @@
         {
           "id": "obsy.cozy-separator",
           "shape": "close"
+        }
+      ],
+      "centerBegin": [],
+      "centerEnd": [],
+      "left": [
+        {
+          "id": "omarchy.menu",
+          "tone": "dark"
         },
         {
           "id": "obsy.cozy-separator",
+          "shape": "s-close"
+        },
+        {
+          "first": {
+            "DP-1": 1,
+            "DP-2": 6
+          },
+          "id": "omarchy.workspaces",
+          "style": "roman-dots"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "back"
+        },
+        {
+          "id": "omarchy.active-window",
+          "maxWidth": 480
+        }
+      ],
+      "right": [
+        {
+          "id": "obsy.cozy-separator",
           "shape": "open"
+        },
+        {
+          "id": "omarchy.indicators",
+          "revealWith": [
+            "omarchy.tray"
+          ],
+          "tone": "dark"
         },
         {
           "id": "omarchy.tray",
@@ -89,13 +72,13 @@
           "shape": "s-close"
         },
         {
-          "id": "obsy.memory",
-          "type": "command",
           "exec": "free -m | awk '/^Mem/{v=$3<1000?$3\"M\":sprintf(\"%.1fG\",$3/1024); printf \"󰍛 %5s\",v}'",
+          "fontSize": 16,
+          "horizontalMargin": 2,
+          "id": "obsy.memory",
           "interval": 5,
           "onClick": "xdg-terminal-exec btop",
-          "fontSize": 16,
-          "horizontalMargin": 2
+          "type": "command"
         },
         {
           "id": "obsy.cozy-separator",
@@ -172,9 +155,9 @@
   },
   "plugins": [
     {
-      "id": "io.github.sirjul1337.lock-explorer",
+      "blankMs": 60000,
       "design": "vhs",
-      "blankMs": 60000
+      "id": "io.github.sirjul1337.lock-explorer"
     }
   ],
   "version": 1

@@ -17,21 +17,42 @@ BarWidget {
   // numbered 1-10, and the one that monitor shows, whichever monitor has focus.
   readonly property int slots: 10
 
-  // Fork: "style": "dots" draws each workspace as a dot colored by its state,
-  // and "part": "layout" draws only the layout button, for a second entry. Dots
-  // take workspace numbers as global, as this Hyprland config does, rather than
-  // in blocks per monitor: a bar shows the workspaces open on its own monitor.
-  // "roman" draws a numeral instead, and "roman-dots" a numeral in the dot.
+  // Fork: "style": "dots" draws each workspace as a dot colored by its state.
+  // Dots take workspace numbers as global, as this Hyprland config does, rather
+  // than in blocks per monitor: a bar shows the workspaces open on its own
+  // monitor. "roman" draws a numeral instead, and "roman-dots" a numeral in the
+  // dot. "first": { connector: id } always shows the five workspaces from that
+  // id, and one more slot (id 0 here) stands for any others on the monitor, so
+  // the widget never changes width.
   readonly property string look: setting("style", "")
   readonly property bool numerals: look === "roman" || look === "roman-dots"
   readonly property bool dots: look === "dots" || numerals
-  readonly property var romanNumerals: ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
-  readonly property bool layoutOnly: setting("part", "") === "layout"
+  readonly property int firstOwn: dots ? Number(setting("first", {})[monitorName]) || 0 : 0
+  readonly property var ownIds: firstOwn > 0 ? [0, 1, 2, 3, 4].map(function(i) { return root.firstOwn + i }) : []
+  readonly property var extraIds: ownIds.length > 0 ? openIds().filter(function(id) { return root.ownIds.indexOf(id) === -1 }) : []
+  readonly property int activeExtra: extraIds.indexOf(activeWorkspaceId()) !== -1 ? activeWorkspaceId() : 0
 
-  function layoutGlyph(mode) {
-    if (mode === "scrolling") return "\udb81\udd6d"
-    if (mode === "floating") return "\udb81\uddb2"
-    return "\udb81\udd6e"
+  function numeral(id) {
+    var steps = [[50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]
+    var text = ""
+    for (var i = 0; i < steps.length; i++)
+      for (; id >= steps[i][0]; id -= steps[i][0]) text += steps[i][1]
+    return text
+  }
+
+  FontMetrics {
+    id: numeralMetrics
+    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+    font.pixelSize: root.look === "roman-dots" ? Math.round(Style.font.body * 0.8) : Style.font.body
+    font.bold: true
+  }
+  // Room for the widest numeral a slot can show.
+  readonly property real ownWidth: ownIds.reduce(function(widest, id) { return Math.max(widest, Math.ceil(numeralMetrics.advanceWidth(root.numeral(id)))) }, 0)
+  readonly property real extraWidth: Math.ceil(numeralMetrics.advanceWidth("XVIII"))
+
+  // The next workspace past the fixed ones, starting over after the last.
+  function focusNextExtra() {
+    if (extraIds.length > 0) focusWorkspace(extraIds[(extraIds.indexOf(activeExtra) + 1) % extraIds.length])
   }
 
   readonly property var monitor: {
@@ -96,13 +117,16 @@ BarWidget {
   // The first five of the monitor's own, and any of the rest that exist. After
   // them come workspaces that are only visiting: those of a monitor that is
   // unplugged, which had no room to join this one's.
+  function openIds() {
+    return Hyprland.workspaces.values
+      .filter(function(w) { return w.id > 0 && w.monitor && w.monitor.name === root.monitorName })
+      .map(function(w) { return w.id })
+      .sort(function(left, right) { return left - right })
+  }
+
   function workspaceIds() {
-    if (root.dots) {
-      return Hyprland.workspaces.values
-        .filter(function(w) { return w.id > 0 && w.monitor && w.monitor.name === root.monitorName })
-        .map(function(w) { return w.id })
-        .sort(function(left, right) { return left - right })
-    }
+    if (root.ownIds.length > 0) return root.ownIds.concat([0])
+    if (root.dots) return root.openIds()
 
     var base = root.block * root.slots
     var ids = [base + 1, base + 2, base + 3, base + 4, base + 5]
@@ -147,7 +171,8 @@ BarWidget {
 
     // Holds at either end rather than wrapping, so a touchpad swipe that runs
     // long stops on the last workspace.
-    var ids = root.workspaceIds()
+    var ids = root.ownIds.length > 0
+      ? root.ownIds.concat(root.extraIds).sort(function(left, right) { return left - right }) : root.workspaceIds()
     var index = ids.indexOf(root.activeWorkspaceId())
     if (index === -1) return
     var target = ids[Util.clamp(index - wheel.steps, 0, ids.length - 1)]
@@ -273,29 +298,26 @@ BarWidget {
     id: grid
     anchors.fill: parent
     anchors.rightMargin: root.trailingGap
-    columns: root.vertical || root.layoutOnly ? 1 : root.workspaceIds().length
+    columns: root.vertical ? 1 : root.workspaceIds().length
     columnSpacing: root.vertical ? 0 : Style.space(1)
     rowSpacing: root.vertical ? Style.space(2) : 0
 
-    WidgetButton {
-      visible: root.layoutOnly
-      bar: root.bar
-      text: root.layoutGlyph(root.activeMode)
-      onPressed: function() { root.cycleLayout() }
-    }
-
     Repeater {
-      model: root.layoutOnly ? [] : root.workspaceIds()
+      model: root.workspaceIds()
 
       WidgetButton {
         id: workspaceButton
         required property int modelData
 
-        readonly property var workspace: root.workspaceById(modelData)
+        // The slot for the workspaces past the fixed ones shows how many there
+        // are, or the one the monitor is on.
+        readonly property bool overflow: modelData === 0
+        readonly property int target: overflow ? root.activeExtra : modelData
+        readonly property var workspace: root.workspaceById(target)
         readonly property bool occupied: workspace !== null && workspace.toplevels.values.length > 0
-        readonly property bool shown: root.monitor !== null && root.monitor.activeWorkspace !== null && root.monitor.activeWorkspace.id === modelData
+        readonly property bool shown: root.monitor !== null && root.monitor.activeWorkspace !== null && root.monitor.activeWorkspace.id === target
         readonly property int slot: root.slotOf(modelData)
-        readonly property bool firstGuest: root.blockOf(modelData) !== root.block && index > 0 && root.blockOf(root.workspaceIds()[index - 1]) === root.block
+        readonly property bool firstGuest: !root.dots && root.blockOf(modelData) !== root.block && index > 0 && root.blockOf(root.workspaceIds()[index - 1]) === root.block
         required property int index
 
         // A gap sets visiting workspaces apart from the monitor's own.
@@ -309,14 +331,16 @@ BarWidget {
         foreground: !root.dots ? barText
           : root.look === "roman-dots" ? (shown || occupied ? Commons.Color.bar.background : barText)
           : root.look === "roman" && !shown && !occupied ? Util.alpha(barText, 0.45) : stateColor
-        text: root.numerals ? (root.romanNumerals[modelData] || String(modelData)) : root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
-        opacity: root.dots || occupied || shown ? 1 : 0.5
+        keepSpace: overflow
+        text: overflow && target === 0 ? (root.extraIds.length > 0 ? "+" + root.extraIds.length : "") : root.numerals ? root.numeral(target) : root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
+        opacity: text === "" ? 0 : root.dots || occupied || shown ? 1 : 0.5
         horizontalMargin: 6
         verticalPadding: 6
         fontSize: root.look === "roman-dots" ? Math.round(Style.font.body * 0.8) : Style.font.body
+        readonly property real slotLabelWidth: Math.max(labelWidth, overflow ? root.extraWidth : root.ownWidth)
         fixedWidth: root.vertical ? root.barSize
           : root.look === "roman-dots" ? pill.width + Style.space(6)
-          : root.numerals ? labelWidth + Style.space(12) : Style.space(20)
+          : root.numerals ? slotLabelWidth + Style.space(12) : Style.space(20)
 
         Rectangle {
           id: pill
@@ -324,13 +348,14 @@ BarWidget {
           visible: root.look === "roman-dots"
           anchors.centerIn: parent
           height: Math.round(root.barSize * 0.64)
-          width: Math.max(height, Math.ceil(workspaceButton.labelWidth) + Style.space(9))
+          width: Math.max(height, Math.ceil(workspaceButton.slotLabelWidth) + Style.space(9))
           radius: height / 2
           color: workspaceButton.stateColor
         }
         fixedHeight: root.barSize
         onPressed: function() {
-          if (shown && !root.dots) root.cycleLayout()
+          if (overflow) root.focusNextExtra()
+          else if (shown && !root.dots) root.cycleLayout()
           else root.focusWorkspace(modelData)
         }
         onWheelMoved: function(delta) { root.scrollWorkspaces(delta) }

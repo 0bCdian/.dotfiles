@@ -14,6 +14,8 @@ WidgetButton {
   property string labelText: ""
   // Fork: puts the label after the icon instead of before it.
   property bool labelTrailing: false
+  // Fork: the longest label to keep room for, so shorter ones don't resize it.
+  property string labelReserve: ""
   property bool debugOpticalBounds: Quickshell.env("OMARCHY_DEBUG_BAR_ICONS") === "1"
   // The empty canvas either side of a full-size icon, and of a narrow one
   // (the battery).
@@ -22,7 +24,7 @@ WidgetButton {
   // The label starts where a full-size icon's ink would, so the gap to the
   // neighbour is an icon's, and sits a fixed gap from this icon's ink however
   // narrow it is. Whole pixels, so the slot's neighbours stay on the pixel grid.
-  readonly property real labelExtent: label.visible ? Math.round(label.implicitWidth + Style.space(6) + labelInset - iconInset) : 0
+  readonly property real labelExtent: label.visible ? Math.round(Math.max(label.implicitWidth, reserveLabel.implicitWidth) + Style.space(6) + labelInset - iconInset) : 0
   // From the label's left edge to the icon's right, for marks that span both.
   readonly property real paintedContentWidth: content.width - labelInset - iconInset
   // A label shifts the icon within the centered group.
@@ -70,6 +72,16 @@ WidgetButton {
       // The figures center on the icon, measured as OpticalGlyph measures.
       y: parent.height / 2 - (baselineOffset + (figureMetrics.tightBoundingRect.y + figureMetrics.tightBoundingRect.height / 2) / 100)
       renderType: Text.NativeRendering
+    }
+
+    // Measured as the label is drawn: text metrics differ from it by a pixel.
+    AppText {
+      id: reserveLabel
+      visible: false
+      textFormat: Text.PlainText
+      text: root.labelReserve
+      font: label.font
+      renderType: label.renderType
     }
 
     TextMetrics {

@@ -25,7 +25,10 @@ BarWidget {
   property real maxLabelWidth: Number(setting("maxWidth", 180))
 
   visible: hasMedia
-  implicitWidth: hasMedia ? row.implicitWidth + Style.space(14) : 0
+  // Fork: the cozytile bar keeps the full width for a short title too, so a
+  // track change moves nothing.
+  implicitWidth: !hasMedia ? 0 : Style.space(14)
+    + (bar && bar.cozy === true && !vertical ? Math.ceil(glyph.implicitWidth) + row.spacing + maxLabelWidth : row.implicitWidth)
   implicitHeight: barSize
 
   Row {

@@ -718,6 +718,7 @@ Panel {
     bar: root.bar
     text: root.outputIcon()
     labelTrailing: true
+    labelReserve: root.bar && root.bar.cozy === true && labelText !== "" ? "100%" : ""
     labelText: root.setting("showPercent", false) === true && root.hasOutput && !root.vertical
       ? (root.outputMuted ? "M" : Math.round(root.outputVolume * 100) + "%") : ""
     onPressed: function(b) {
