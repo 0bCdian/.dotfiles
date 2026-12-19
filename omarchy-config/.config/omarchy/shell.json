@@ -91,7 +91,7 @@
         {
           "id": "obsy.memory",
           "type": "command",
-          "exec": "free -m | awk '/^Mem/{printf \"󰍛 %dM\",$3}'",
+          "exec": "free -m | awk '/^Mem/{v=$3<1000?$3\"M\":sprintf(\"%.1fG\",$3/1024); printf \"󰍛 %5s\",v}'",
           "interval": 5,
           "onClick": "xdg-terminal-exec btop",
           "fontSize": 16,
