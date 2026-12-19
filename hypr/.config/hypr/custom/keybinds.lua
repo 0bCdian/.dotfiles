@@ -103,7 +103,7 @@ hl.bind(
 	hl.dsp.exec_cmd("omarchy-menu toggle power-menu"),
 	{ description = "Power menu (lock/suspend/hibernate/logout/restart/shutdown)" }
 )
-hl.bind(mod .. " + F", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle window floating" })
+hl.bind(mod .. " + F", function() require("custom.float").toggle() end, { description = "Toggle window floating" })
 
 -- ROLLBACK: swap back to hl.dsp.workspace.toggle_special("clipboard")
 hl.bind(
@@ -117,10 +117,15 @@ hl.bind(mod .. " + left", hl.dsp.focus({ workspace = "r-1" }), { description = "
 hl.bind(mod .. " + right", hl.dsp.focus({ workspace = "r+1" }), { description = "Next workspace" })
 
 -- Move focus (Super + jlik)
-hl.bind(mod .. " + J", hl.dsp.focus({ direction = "left" }), { description = "Focus left" })
-hl.bind(mod .. " + L", hl.dsp.focus({ direction = "right" }), { description = "Focus right" })
-hl.bind(mod .. " + K", hl.dsp.focus({ direction = "down" }), { description = "Focus down" })
-hl.bind(mod .. " + I", hl.dsp.focus({ direction = "up" }), { description = "Focus up" })
+local function focus(direction)
+	return function()
+		require("custom.float").focus(direction)
+	end
+end
+hl.bind(mod .. " + J", focus("left"), { description = "Focus left" })
+hl.bind(mod .. " + L", focus("right"), { description = "Focus right" })
+hl.bind(mod .. " + K", focus("down"), { description = "Focus down" })
+hl.bind(mod .. " + I", focus("up"), { description = "Focus up" })
 
 -- Resize active window (binde -> repeating). resizeactive deltas are relative.
 hl.bind(mod_alt .. " + L", hl.dsp.window.resize({ x = 50, y = 0, relative = true }), { repeating = true, description = "Resize window wider" })

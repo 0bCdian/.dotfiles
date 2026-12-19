@@ -28,7 +28,13 @@ hl.monitor({
 -----------------
 -- Old: gesture = FINGERS, DIRECTION, ACTION, [args]
 hl.gesture({ fingers = 3, direction = "swipe", action = "move" })
-hl.gesture({ fingers = 3, direction = "pinch", action = "float" })
+hl.gesture({
+	fingers = 3,
+	direction = "pinch",
+	action = function()
+		require("custom.float").toggle()
+	end,
+})
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 
 -- These two used a dispatcher (global shortcut) as the action.
