@@ -142,8 +142,44 @@ hl.bind(mod_shift .. " + left", hl.dsp.window.move({ workspace = "r-1" }), { des
 hl.bind(mod_shift .. " + right", hl.dsp.window.move({ workspace = "r+1" }), { description = "Move window to next workspace" })
 
 -- Scroll through workspaces
-hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Scroll active workspace forward" })
-hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { description = "Scroll active workspace back" })
+-- or, on a workspace in the scrolling layout, through its columns. The next
+-- column is found by position rather than with the layout's own focus message,
+-- which wraps around and falls through to the next monitor at the ends.
+local function focus_column(step)
+	local active = hl.get_active_window()
+	if not active or not active.workspace or active.floating then
+		return
+	end
+
+	local target
+	for _, window in ipairs(hl.get_workspace_windows(tostring(active.workspace.id))) do
+		local ahead = (window.at.x - active.at.x) * step
+		if not window.floating and not window.hidden and ahead > 1 then
+			local best = target and (target.at.x - active.at.x) * step
+			-- Nearest column first; within it, its top window.
+			if not target or ahead < best - 1 or (math.abs(ahead - best) <= 1 and window.at.y < target.at.y) then
+				target = window
+			end
+		end
+	end
+
+	if target then
+		hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address }))
+	end
+end
+
+local function wheel(step, workspace)
+	return function()
+		local active = hl.get_active_workspace()
+		if active and active.tiled_layout == "scrolling" then
+			focus_column(step)
+		else
+			hl.dispatch(hl.dsp.focus({ workspace = workspace }))
+		end
+	end
+end
+hl.bind(mod .. " + mouse_down", wheel(1, "e+1"), { description = "Scroll to next workspace or column" })
+hl.bind(mod .. " + mouse_up", wheel(-1, "e-1"), { description = "Scroll to previous workspace or column" })
 
 hl.bind(mod .. " + G", hl.dsp.group.toggle(), { description = "Toggle window group" })
 hl.bind(mod .. " + Tab", hl.dsp.focus({ workspace = "previous" }), { description = "Former workspace" })
