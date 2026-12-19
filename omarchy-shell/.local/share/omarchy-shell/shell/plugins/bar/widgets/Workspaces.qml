@@ -327,9 +327,13 @@ BarWidget {
         bar: root.bar
         readonly property color barText: root.bar ? root.bar.barForeground : Commons.Color.foreground
         readonly property color stateColor: shown && root.monitor.focused ? Commons.Color.accent
-          : shown || occupied ? barText : Commons.Color.bar.background
+          : shown || occupied ? barText : root.bar && root.bar.seeThrough ? Util.alpha(barText, 0.25) : Commons.Color.bar.background
+        // Over its pill: the theme's bar color that stands out from it, since a
+        // clear bar may have turned its text dark.
+        readonly property color pillText: (stateColor.hslLightness > 0.5) === (Commons.Color.bar.background.hslLightness < 0.5)
+          ? Commons.Color.bar.background : Commons.Color.bar.text
         foreground: !root.dots ? barText
-          : root.look === "roman-dots" ? (shown || occupied ? Commons.Color.bar.background : barText)
+          : root.look === "roman-dots" ? (shown || occupied ? pillText : barText)
           : root.look === "roman" && !shown && !occupied ? Util.alpha(barText, 0.45) : stateColor
         keepSpace: overflow
         text: overflow && target === 0 ? (root.extraIds.length > 0 ? "+" + root.extraIds.length : "") : root.numerals ? root.numeral(target) : root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))

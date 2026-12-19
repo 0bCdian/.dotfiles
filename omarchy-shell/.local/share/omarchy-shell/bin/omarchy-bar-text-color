@@ -49,7 +49,11 @@ valid_hex "$background_color" || fallback
 [[ $bar_size =~ ^[0-9]+$ ]] || fallback
 omarchy-cmd-present magick || fallback
 
+# Fork: waypaper-engine sets the wallpaper through awww, not through the link.
 if [[ -z $background_path ]]; then
+  background_path=$(awww query 2>/dev/null | sed -n 's/.*displaying: image: //p' | head -n 1)
+fi
+if [[ ! -f $background_path ]]; then
   background_path=$(readlink -f "$HOME/.local/state/omarchy/current/background" 2>/dev/null || true)
 fi
 [[ -f $background_path ]] || fallback

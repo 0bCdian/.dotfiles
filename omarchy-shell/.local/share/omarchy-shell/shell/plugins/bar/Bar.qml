@@ -79,6 +79,10 @@ Item {
   property string style: ""
   readonly property bool cozy: style === "cozytile" && !vertical
   readonly property int insetEdge: cozy ? 15 : 0
+  // Its dark stretches: solid, a deeper tint on a glassy bar, and nothing on a
+  // clear one. Everything that fills part of the bar goes by these two.
+  readonly property bool seeThrough: transparent || glassy
+  readonly property color segmentDark: transparent ? "transparent" : glassy ? Util.alpha(background, 0.4) : background
   readonly property int insetSide: cozy ? 60 : 0
   // Resolves through fontconfig at paint time (Style.font.family defaults
   // to "monospace"), so changing the system font (via `omarchy-font-set`)
@@ -131,7 +135,7 @@ Item {
   property bool foregroundAnimationWanted: true
   readonly property bool foregroundAnimationEnabled: foregroundAnimationWanted && !consoleFading
   property color background: Commons.Color.bar.background
-  readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
+  readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, cozy ? 0.55 : 0.35))
   property color urgent: Commons.Color.bar.active
 
   // A theme change cross-fades the bar's colors. Cycling the background
@@ -302,6 +306,8 @@ Item {
     api.sessionLocked = Qt.binding(function() { return root.sessionLocked })
     api.barSize = Qt.binding(function() { return root.barSize })
     api.transparent = Qt.binding(function() { return root.transparent })
+    api.seeThrough = Qt.binding(function() { return root.seeThrough })
+    api.segmentDark = Qt.binding(function() { return root.segmentDark })
     api.foregroundAnimationEnabled = Qt.binding(function() { return root.foregroundAnimationEnabled })
     api.traySectionDragActive = Qt.binding(function() { return root.traySectionDragActive })
     api.traySectionPopoutOpen = Qt.binding(function() { return root.traySectionPopoutOpen })
@@ -1738,6 +1744,23 @@ Item {
     }
   }
 
+  // Fork: waypaper-engine changes the wallpaper through awww, which notes each
+  // change in a file per monitor, in a folder named after its version.
+  Process {
+    running: true
+    command: ["bash", "-c", "v=$(awww --version) && echo \"${XDG_CACHE_HOME:-$HOME/.cache}/awww/${v##* }/$0\"", Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""]
+    stdout: StdioCollector { onStreamFinished: awwwWatch.path = text.trim() }
+  }
+  FileView {
+    id: awwwWatch
+    watchChanges: true
+    printErrors: false
+    onFileChanged: {
+      root.wallpaperSerial += 1
+      root.scheduleTransparentForegroundRefresh()
+    }
+  }
+
   function runProcess(process) {
     if (!process.running)
       process.running = true
@@ -1933,7 +1956,7 @@ Item {
   // The floating bar's shadow, on a surface of its own so the bar's stays the
   // strip that panels and drags measure from.
   Variants {
-    model: root.cozy && !root.barHidden && !root.transparent ? Quickshell.screens : []
+    model: root.cozy && !root.barHidden && !root.seeThrough ? Quickshell.screens : []
 
     delegate: Component {
       PanelWindow {
@@ -2240,21 +2263,22 @@ Item {
       // The dark, rounded ends, as wide as the margin outside the first and
       // last widgets.
       Rectangle {
-        visible: root.cozy && !root.transparent && !root.glassy
-        width: Style.space(8)
+        visible: root.cozy
+        // Whole device pixels, or a see-through end shows a seam.
+        width: Math.round(Style.space(8) * barWindow.devicePixelRatio) / barWindow.devicePixelRatio
         height: parent.height
         topLeftRadius: height * 8 / 30
         bottomLeftRadius: topLeftRadius
-        color: root.background
+        color: root.segmentDark
       }
       Rectangle {
-        visible: root.cozy && !root.transparent && !root.glassy
+        visible: root.cozy
         anchors.right: parent.right
-        width: Style.space(8)
+        width: Math.round(Style.space(8) * barWindow.devicePixelRatio) / barWindow.devicePixelRatio
         height: parent.height
         topRightRadius: height * 8 / 30
         bottomRightRadius: topRightRadius
-        color: root.background
+        color: root.segmentDark
       }
 
       // Fills a clear or glassy bar with the theme background while the Quake
@@ -3383,12 +3407,13 @@ Item {
     HoverHandler { id: moduleHover }
 
     Rectangle {
-      visible: root.cozy && !root.transparent && !root.glassy && slot.region !== "tray" && !!slot.entry && slot.entry.tone === "dark"
+      visible: root.cozy && slot.region !== "tray" && !!slot.entry && slot.entry.tone === "dark"
       y: Math.round((slot.height - height) / 2)
       // A pixel over, under the next slot, so fractional widths leave no seam.
-      width: slot.width + 1
+      // A see-through one would show the overlap instead.
+      width: slot.width + (root.seeThrough ? 0 : 1)
       height: root.barSize
-      color: root.background
+      color: root.segmentDark
     }
 
     // The widget at its own size. Lifted out by a drag, it folds away with

@@ -23,6 +23,8 @@ QtObject {
   property bool sessionLocked: false
   property int barSize: 0
   property bool transparent: false
+  property bool seeThrough: false
+  property color segmentDark: "transparent"
   property bool foregroundAnimationEnabled: true
   property bool traySectionDragActive: false
   property bool traySectionPopoutOpen: false

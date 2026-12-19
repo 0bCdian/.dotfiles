@@ -5,7 +5,9 @@ import qs.Ui
 // A divider of the cozytile bar, after github.com/darkkal44/Cozytile. Drawn
 // rather than shipped as images, so it follows the theme. "open" shapes lead
 // into a dark stretch of the bar and "close" shapes lead out of one; "back"
-// and "slash" divide two light ones.
+// and "slash" divide two light ones. On a see-through bar there is nothing to
+// paint over: only the dark side is tinted, as the bar tints it, and a thin
+// line marks the edge.
 BarWidget {
   id: root
   moduleName: "obsy.cozy-separator"
@@ -27,6 +29,13 @@ BarWidget {
   readonly property var spec: shapes[shape] || shapes["slash"]
   onSpecChanged: canvas.requestPaint()
 
+  readonly property bool seeThrough: !!bar && bar.seeThrough === true
+  readonly property color tint: seeThrough && spec.raised === (spec.left === dark ? "left" : spec.right === dark ? "right" : "") ? bar.segmentDark : "transparent"
+  readonly property color line: bar ? bar.barForeground : "transparent"
+  onSeeThroughChanged: canvas.requestPaint()
+  onTintChanged: canvas.requestPaint()
+  onLineChanged: canvas.requestPaint()
+
   visible: !vertical
   implicitWidth: vertical ? 0 : barSize
   implicitHeight: vertical ? 0 : barSize
@@ -40,23 +49,29 @@ BarWidget {
       var s = root.spec, w = width, h = height
       var left = s.raised === "left"
       ctx.reset()
-      ctx.fillStyle = left ? s.right : s.left
-      ctx.fillRect(0, 0, w, h)
+      if (!root.seeThrough) {
+        ctx.fillStyle = left ? s.right : s.left
+        ctx.fillRect(0, 0, w, h)
+      }
 
       // The raised side runs well past the canvas, so only its edge shades.
       var out = left ? -h : w + h
-      ctx.shadowColor = "rgba(0, 0, 0, 0.75)"
-      ctx.shadowBlur = h * 0.28
-      ctx.fillStyle = left ? s.left : s.right
+      if (!root.seeThrough) {
+        ctx.shadowColor = "rgba(0, 0, 0, 0.75)"
+        ctx.shadowBlur = h * 0.28
+      }
+      ctx.fillStyle = root.seeThrough ? root.tint : left ? s.left : s.right
       ctx.beginPath()
       if (s.arc) {
         var base = left ? 0 : w
-        ctx.moveTo(out, 0)
+        ctx.moveTo(out, -h / 2)
+        ctx.lineTo(base, -h / 2)
         for (var a = 0; a <= 24; a++) {
           var t = Math.PI * a / 24
           ctx.lineTo(base + (left ? 1 : -1) * Math.sin(t) * h / 2, h / 2 - Math.cos(t) * h / 2)
         }
-        ctx.lineTo(out, h)
+        ctx.lineTo(base, h * 1.5)
+        ctx.lineTo(out, h * 1.5)
       } else {
         var p = s.points, n = p.length - 1
         ctx.moveTo(out, -h / 2)
@@ -70,6 +85,11 @@ BarWidget {
       }
       ctx.closePath()
       ctx.fill()
+      if (root.seeThrough) {
+        ctx.strokeStyle = Qt.rgba(root.line.r, root.line.g, root.line.b, 0.3)
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      }
     }
   }
 }
