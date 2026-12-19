@@ -36,9 +36,11 @@ BarWidget {
   onTintChanged: canvas.requestPaint()
   onLineChanged: canvas.requestPaint()
 
-  visible: !vertical
-  implicitWidth: vertical ? 0 : barSize
-  implicitHeight: vertical ? 0 : barSize
+  implicitWidth: barSize
+  // Shorter down a vertical bar, which has less room along it.
+  readonly property real squeeze: vertical ? 0.6 : 1
+  implicitHeight: Math.round(barSize * squeeze)
+  onVerticalChanged: canvas.requestPaint()
 
   Canvas {
     id: canvas
@@ -46,9 +48,11 @@ BarWidget {
 
     onPaint: {
       var ctx = getContext("2d")
-      var s = root.spec, w = width, h = height
+      var s = root.spec, w = root.barSize, h = root.barSize
       var left = s.raised === "left"
       ctx.reset()
+      // A vertical bar runs the same shapes downward.
+      if (root.vertical) ctx.setTransform(0, height / h, 1, 0, 0, 0)
       if (!root.seeThrough) {
         ctx.fillStyle = left ? s.right : s.left
         ctx.fillRect(0, 0, w, h)

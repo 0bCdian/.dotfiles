@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.Commons
 
 // Base item every bar widget extends. Codifies the properties the bar host
@@ -32,6 +33,19 @@ Item {
   // `bar ? bar.x : fallback` ternary out of every widget body.
   readonly property bool vertical: bar ? bar.vertical : false
   readonly property int barSize: bar ? bar.barSize : Style.bar.sizeHorizontal
+
+  // Fork: whether the pointer is over a widget this one's "revealWith" names, on
+  // the same bar, so widgets that hide things can open as one.
+  readonly property var revealWith: setting("revealWith", [])
+  readonly property bool neighborHovered: {
+    var slots = revealWith.length > 0 && bar && bar.moduleSlots ? bar.moduleSlots : []
+    var window = root.QsWindow.window
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i]
+      if (slot && revealWith.indexOf(slot.moduleName) !== -1 && slot.hovered && bar.slotWindow(slot) === window) return true
+    }
+    return false
+  }
 
   // Run `method` on every live instance of this widget. An IPC target only
   // ever routes to one handler, but a bar surface exists per monitor, so the

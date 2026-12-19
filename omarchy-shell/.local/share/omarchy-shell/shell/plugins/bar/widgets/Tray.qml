@@ -13,6 +13,19 @@ BarWidget {
   moduleName: "omarchy.tray"
 
   property bool expanded: false
+  // Fork: held a moment after the pointer leaves, so it can cross to a widget
+  // in "revealWith", which holds the drawer open too.
+  property bool drawerHovered: false
+  readonly property bool hoverWanted: drawerHovered || neighborHovered
+  onHoverWantedChanged: {
+    if (hoverWanted) expanded = true
+    else collapseTimer.restart()
+  }
+  Timer {
+    id: collapseTimer
+    interval: 120
+    onTriggered: if (!root.hoverWanted) root.expanded = false
+  }
   property bool managePopupOpen: false
   property bool trayMenuOpen: false
   property var activeTrayItem: null
@@ -52,7 +65,9 @@ BarWidget {
   readonly property int collapseDuration: 135
   readonly property bool drawerOpen: expanded || holdOpen
   property real revealProgress: 0
-  readonly property real revealExtent: drawerExtent * revealProgress
+  // Whole pixels: the bar's layout rounds, and a fraction opens a seam beside
+  // the tray while it slides.
+  readonly property int revealExtent: Math.round(drawerExtent * revealProgress)
   // The pinned icons sit against the tray's fixed edge with the chevron past
   // them. Opening, the drawer grows the tray between the two and pushes the
   // chevron out of the way, while the pointer that opened it stays over the
@@ -222,7 +237,7 @@ BarWidget {
   function persistTrayState(pinned, hidden) {
     if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
     var id = root.moduleName || "omarchy.tray"
-    root.bar.shell.updateEntryInline(id, { id: id, pinned: pinned, hidden: hidden })
+    root.bar.shell.updateEntryInline(id, Object.assign({}, root.settings, { id: id, pinned: pinned, hidden: hidden }))
   }
 
   function togglePin(iid) {
@@ -314,7 +329,7 @@ BarWidget {
         visible: root.hasDrawer
 
         HoverHandler {
-          onHoveredChanged: root.expanded = hovered
+          onHoveredChanged: root.drawerHovered = hovered
         }
 
         BarIconButton {
@@ -404,7 +419,7 @@ BarWidget {
         visible: root.hasDrawer
 
         HoverHandler {
-          onHoveredChanged: root.expanded = hovered
+          onHoveredChanged: root.drawerHovered = hovered
         }
 
         BarIconButton {

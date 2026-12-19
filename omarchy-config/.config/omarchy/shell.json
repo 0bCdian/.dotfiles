@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "none",
+    "background": "opaque",
     "centerAnchor": "omarchy.clock",
     "id": "omarchy.bar",
     "layout": {
@@ -40,6 +40,7 @@
             "DP-2": 6
           },
           "id": "omarchy.workspaces",
+          "overview": "omarchy-shell expose toggle",
           "style": "roman-dots"
         },
         {
@@ -65,6 +66,9 @@
         },
         {
           "id": "omarchy.tray",
+          "revealWith": [
+            "omarchy.indicators"
+          ],
           "tone": "dark"
         },
         {
@@ -137,7 +141,8 @@
           "lifeExpectancy": 90,
           "tone": "dark"
         }
-      ]
+      ],
+      "tray": []
     },
     "position": "top",
     "style": "cozytile"
@@ -158,6 +163,11 @@
       "blankMs": 60000,
       "design": "vhs",
       "id": "io.github.sirjul1337.lock-explorer"
+    },
+    {
+      "animationStyle": "zoom",
+      "hotCornerEnabled": false,
+      "id": "expose.window-overview"
     }
   ],
   "version": 1

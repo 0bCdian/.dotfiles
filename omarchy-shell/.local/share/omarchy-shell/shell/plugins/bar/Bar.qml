@@ -75,9 +75,9 @@ Item {
   property string position: "top"
   // Fork: bar.style "cozytile" in shell.json floats the bar off its edge with
   // rounded ends and a shadow, in two tones: an entry with "tone": "dark" sits
-  // on bar.background, the rest on bar.raised. Horizontal bars only.
+  // on bar.background, the rest on bar.raised.
   property string style: ""
-  readonly property bool cozy: style === "cozytile" && !vertical
+  readonly property bool cozy: style === "cozytile"
   readonly property int insetEdge: cozy ? 15 : 0
   // Its dark stretches: solid, a deeper tint on a glassy bar, and nothing on a
   // clear one. Everything that fills part of the bar goes by these two.
@@ -682,12 +682,14 @@ Item {
     var y = scenePoint ? scenePoint.y : 0
     if (!window || !window.screen) return { x: x, y: y }
 
-    x += root.insetSide
+    if (root.vertical) y += root.insetSide
+    else x += root.insetSide
     if (root.position === "top") y += root.insetEdge
+    else if (root.position === "left") x += root.insetEdge
     else if (root.position === "bottom")
       y += Math.max(0, window.screen.height - window.height - root.insetEdge)
     else if (root.position === "right")
-      x += Math.max(0, window.screen.width - window.width)
+      x += Math.max(0, window.screen.width - window.width - root.insetEdge)
 
     return { x: x, y: y }
   }
@@ -1400,8 +1402,10 @@ Item {
     var x = screenPoint.x
     var y = screenPoint.y
     if (vertical) {
-      if (position === "right") x -= Math.max(0, screen.width - thickness)
-      return BarModel.dragDistanceOutside({ x: x, y: y }, thickness, screen.height)
+      if (position === "right") x -= Math.max(0, screen.width - thickness - insetEdge)
+      else x -= insetEdge
+      y -= insetSide
+      return BarModel.dragDistanceOutside({ x: x, y: y }, thickness, screen.height - insetSide * 2)
     }
     x -= insetSide
     if (position === "bottom") y -= Math.max(0, screen.height - thickness - insetEdge)
@@ -1961,6 +1965,7 @@ Item {
     delegate: Component {
       PanelWindow {
         required property var modelData
+        readonly property int thickness: root.thicknessFor(modelData)
 
         screen: modelData
         color: "transparent"
@@ -1972,19 +1977,20 @@ Item {
         mask: Region {}
 
         anchors {
-          top: root.position === "top"
-          bottom: root.position === "bottom"
-          left: true
-          right: true
+          top: root.position === "top" || root.vertical
+          bottom: root.position === "bottom" || root.vertical
+          left: root.position === "left" || !root.vertical
+          right: root.position === "right" || !root.vertical
         }
-        implicitHeight: root.insetEdge + root.thicknessFor(screen) + 30
+        implicitWidth: root.vertical ? root.insetEdge + thickness + 30 : 0
+        implicitHeight: root.vertical ? 0 : root.insetEdge + thickness + 30
 
         RectangularShadow {
-          x: root.insetSide
-          y: root.position === "top" ? root.insetEdge : parent.height - height - root.insetEdge
-          width: parent.width - root.insetSide * 2
-          height: root.thicknessFor(modelData)
-          radius: height * 8 / 30
+          x: !root.vertical ? root.insetSide : root.position === "left" ? root.insetEdge : parent.width - width - root.insetEdge
+          y: root.vertical ? root.insetSide : root.position === "top" ? root.insetEdge : parent.height - height - root.insetEdge
+          width: root.vertical ? parent.thickness : parent.width - root.insetSide * 2
+          height: root.vertical ? parent.height - root.insetSide * 2 : parent.thickness
+          radius: parent.thickness * 8 / 30
           blur: 22
           offset: Qt.vector2d(0, 3)
           color: "#a0000000"
@@ -2055,12 +2061,16 @@ Item {
 
     // Parked by its whole thickness, so none of it stays on screen however
     // thick a notch floor makes it.
+    function edgeMargin(edge) {
+      if (edge === surfaceEdge) return root.barHidden ? -surfaceThickness : root.insetEdge
+      return surfaceVertical === (edge === "top" || edge === "bottom") ? root.insetSide : 0
+    }
     // qmllint disable unresolved-type
     margins {
-      top: barWindow.surfaceEdge !== "top" ? 0 : root.barHidden ? -barWindow.surfaceThickness : root.insetEdge
-      bottom: barWindow.surfaceEdge !== "bottom" ? 0 : root.barHidden ? -barWindow.surfaceThickness : root.insetEdge
-      left: root.barHidden && barWindow.surfaceEdge === "left" ? -barWindow.surfaceThickness : root.insetSide
-      right: root.barHidden && barWindow.surfaceEdge === "right" ? -barWindow.surfaceThickness : root.insetSide
+      top: barWindow.edgeMargin("top")
+      bottom: barWindow.edgeMargin("bottom")
+      left: barWindow.edgeMargin("left")
+      right: barWindow.edgeMargin("right")
     }
     // qmllint enable unresolved-type
 
@@ -2256,28 +2266,32 @@ Item {
 
       Rectangle {
         anchors.fill: parent
-        radius: root.cozy ? height * 8 / 30 : 0
+        radius: root.cozy ? barWindow.thickness * 8 / 30 : 0
         color: root.transparent ? "transparent" : (root.glassy ? root.glassBackground : root.cozy ? Commons.Color.bar.raised : root.background)
       }
 
-      // The dark, rounded ends, as wide as the margin outside the first and
-      // last widgets.
+      // The dark, rounded ends, as long as the margin outside the first and
+      // last widgets. Whole device pixels, or a see-through end shows a seam.
+      readonly property real endLength: Math.round(Style.space(8) * barWindow.devicePixelRatio) / barWindow.devicePixelRatio
+      readonly property real endRadius: barWindow.thickness * 8 / 30
       Rectangle {
         visible: root.cozy
-        // Whole device pixels, or a see-through end shows a seam.
-        width: Math.round(Style.space(8) * barWindow.devicePixelRatio) / barWindow.devicePixelRatio
-        height: parent.height
-        topLeftRadius: height * 8 / 30
-        bottomLeftRadius: topLeftRadius
+        width: root.vertical ? parent.width : barStrip.endLength
+        height: root.vertical ? barStrip.endLength : parent.height
+        topLeftRadius: barStrip.endRadius
+        topRightRadius: root.vertical ? barStrip.endRadius : 0
+        bottomLeftRadius: root.vertical ? 0 : barStrip.endRadius
         color: root.segmentDark
       }
       Rectangle {
         visible: root.cozy
-        anchors.right: parent.right
-        width: Math.round(Style.space(8) * barWindow.devicePixelRatio) / barWindow.devicePixelRatio
-        height: parent.height
-        topRightRadius: height * 8 / 30
-        bottomRightRadius: topRightRadius
+        x: parent.width - width
+        y: parent.height - height
+        width: root.vertical ? parent.width : barStrip.endLength
+        height: root.vertical ? barStrip.endLength : parent.height
+        topRightRadius: root.vertical ? 0 : barStrip.endRadius
+        bottomLeftRadius: root.vertical ? barStrip.endRadius : 0
+        bottomRightRadius: barStrip.endRadius
         color: root.segmentDark
       }
 
@@ -3408,11 +3422,13 @@ Item {
 
     Rectangle {
       visible: root.cozy && slot.region !== "tray" && !!slot.entry && slot.entry.tone === "dark"
-      y: Math.round((slot.height - height) / 2)
-      // A pixel over, under the next slot, so fractional widths leave no seam.
+      readonly property int overlap: root.seeThrough ? 0 : 1
+      x: root.vertical ? Math.round((slot.width - width) / 2) : 0
+      y: root.vertical ? 0 : Math.round((slot.height - height) / 2)
+      // A pixel over, under the next slot, so fractional lengths leave no seam.
       // A see-through one would show the overlap instead.
-      width: slot.width + (root.seeThrough ? 0 : 1)
-      height: root.barSize
+      width: root.vertical ? root.barSize : slot.width + overlap
+      height: root.vertical ? slot.height + overlap : root.barSize
       color: root.segmentDark
     }
 
@@ -3649,13 +3665,16 @@ Item {
     }
 
     bar: root
-    text: outputText || String(setting("text", ""))
+    // Fork: an icon and its reading stack on a vertical cozytile bar.
+    readonly property bool stacked: root.cozy && root.vertical
+    readonly property string label: outputText || String(setting("text", ""))
+    text: stacked ? label.replace(/\s+/g, "\n") : label
     tooltipText: outputTooltip || String(setting("tooltip", ""))
     active: outputActive
     keepSpace: setting("keepSpace", false) === true
     horizontalMargin: Number(setting("horizontalMargin", 7.5))
     verticalPadding: Number(setting("verticalPadding", 6))
-    fontSize: Number(setting("fontSize", 12))
+    fontSize: Number(setting("fontSize", 12)) * (stacked && /\s/.test(label) ? 0.7 : 1)
 
     onPressed: function(button) {
       var command = ""

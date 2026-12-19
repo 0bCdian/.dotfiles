@@ -23,7 +23,7 @@ BarWidget {
   // monitor. "roman" draws a numeral instead, and "roman-dots" a numeral in the
   // dot. "first": { connector: id } always shows the five workspaces from that
   // id, and one more slot (id 0 here) stands for any others on the monitor, so
-  // the widget never changes width.
+  // the widget never changes width. "overview" is a command that slot runs.
   readonly property string look: setting("style", "")
   readonly property bool numerals: look === "roman" || look === "roman-dots"
   readonly property bool dots: look === "dots" || numerals
@@ -48,7 +48,9 @@ BarWidget {
   }
   // Room for the widest numeral a slot can show.
   readonly property real ownWidth: ownIds.reduce(function(widest, id) { return Math.max(widest, Math.ceil(numeralMetrics.advanceWidth(root.numeral(id)))) }, 0)
-  readonly property real extraWidth: Math.ceil(numeralMetrics.advanceWidth("XVIII"))
+  readonly property string overview: setting("overview", "")
+  readonly property string overviewIcon: "\udb81\udd6e"
+  readonly property real extraWidth: Math.ceil(Math.max(numeralMetrics.advanceWidth("XVIII"), overview ? numeralMetrics.advanceWidth(overviewIcon + " +88") : 0))
 
   // The next workspace past the fixed ones, starting over after the last.
   function focusNextExtra() {
@@ -336,11 +338,14 @@ BarWidget {
           : root.look === "roman-dots" ? (shown || occupied ? pillText : barText)
           : root.look === "roman" && !shown && !occupied ? Util.alpha(barText, 0.45) : stateColor
         keepSpace: overflow
-        text: overflow && target === 0 ? (root.extraIds.length > 0 ? "+" + root.extraIds.length : "") : root.numerals ? root.numeral(target) : root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
+        text: overflow && target === 0
+          ? [root.vertical && root.extraIds.length > 0 ? "" : root.overview ? root.overviewIcon : "", root.extraIds.length > 0 ? "+" + root.extraIds.length : ""].filter(Boolean).join(" ") : root.numerals ? root.numeral(target) : root.dots ? "\uf111" : shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
         opacity: text === "" ? 0 : root.dots || occupied || shown ? 1 : 0.5
         horizontalMargin: 6
         verticalPadding: 6
-        fontSize: root.look === "roman-dots" ? Math.round(Style.font.body * 0.8) : Style.font.body
+        // On a vertical bar, as large as lets the numeral fit across it.
+        fontSize: root.look !== "roman-dots" ? Style.font.body
+          : Math.round(root.vertical ? Math.min(Style.font.body * 0.7, (root.barSize - Style.space(9)) / (0.6 * Math.max(1, text.length))) : Style.font.body * 0.8)
         readonly property real slotLabelWidth: Math.max(labelWidth, overflow ? root.extraWidth : root.ownWidth)
         fixedWidth: root.vertical ? root.barSize
           : root.look === "roman-dots" ? pill.width + Style.space(6)
@@ -351,14 +356,20 @@ BarWidget {
           z: -1
           visible: root.look === "roman-dots"
           anchors.centerIn: parent
-          height: Math.round(root.barSize * 0.64)
-          width: Math.max(height, Math.ceil(workspaceButton.slotLabelWidth) + Style.space(9))
-          radius: height / 2
-          color: workspaceButton.stateColor
+          height: Math.round(root.barSize * (root.vertical ? 0.56 : 0.64))
+          width: root.vertical ? root.barSize - Style.space(5) : Math.max(height, Math.ceil(workspaceButton.slotLabelWidth) + Style.space(9))
+          // The overview button is a squarer outline, filled only while it
+          // stands for the workspace shown.
+          readonly property bool outlined: workspaceButton.overflow && root.overview !== "" && !workspaceButton.shown
+          radius: height * (workspaceButton.overflow && root.overview !== "" ? 0.28 : 0.5)
+          color: outlined ? "transparent" : workspaceButton.stateColor
+          border.width: outlined ? 1 : 0
+          border.color: Util.alpha(workspaceButton.barText, 0.6)
         }
-        fixedHeight: root.barSize
-        onPressed: function() {
-          if (overflow) root.focusNextExtra()
+        fixedHeight: root.vertical && root.look === "roman-dots" ? pill.height + Style.space(3) : root.barSize
+        onPressed: function(button) {
+          if (overflow && root.overview && button !== Qt.RightButton) root.bar.run(root.overview)
+          else if (overflow) root.focusNextExtra()
           else if (shown && !root.dots) root.cycleLayout()
           else root.focusWorkspace(modelData)
         }

@@ -202,7 +202,7 @@ PanelWindow {
     const _ = anchorWatcher.transform  // reactive dependency
     if (!anchorItem || !anchorWindow) return Qt.point(0, 0)
     var point = anchorItem.mapToItem(anchorWindow.contentItem, 0, 0)
-    return Qt.point(point.x + barInsetX, point.y + (barPos === "top" ? barInsetY : 0))
+    return Qt.point(point.x + (barPos === "right" ? 0 : barInsetX), point.y + (barPos === "bottom" ? 0 : barInsetY))
   }
   readonly property real anchorW: anchorItem ? anchorItem.width : 0
   readonly property real anchorH: anchorItem ? anchorItem.height : 0
@@ -239,8 +239,16 @@ PanelWindow {
   // Fork: how far a floating bar's surface sits in from the screen's edges;
   // zero for a bar that spans its edge.
   readonly property bool barHorizontal: barPos === "top" || barPos === "bottom"
-  readonly property real barInsetX: barHorizontal && barW > 0 ? Math.max(0, (screenW - barW) / 2) : 0
-  readonly property real barInsetY: barHorizontal && barH > 0 ? Math.max(0, barThickness - barH) : 0
+  readonly property real barInsetX: barW > 0 ? Math.max(0, barHorizontal ? (screenW - barW) / 2 : barThickness - barW) : 0
+  readonly property real barInsetY: barH > 0 ? Math.max(0, barHorizontal ? barThickness - barH : (screenH - barH) / 2) : 0
+
+  // Where a panel sits along a floating bar: in the middle of the screen from
+  // the bar's middle, and under its own button from either side, held within
+  // the bar's ends.
+  function floatingPosition(inset, screenLength, length, anchorMiddle) {
+    var middle = sectionAlign === "" ? screenLength / 2 : anchorMiddle
+    return Math.max(inset, Math.min(middle - length / 2, screenLength - inset - length))
+  }
 
   // Desired top-left of the card in screen coordinates. For the
   // perpendicular axis (away-from-bar) we anchor to the bar strip's edge
@@ -276,13 +284,12 @@ PanelWindow {
       y = screenH / 2 - drawnHeight / 2
     } else if (barPos === "left" || barPos === "right") {
       x = barPos === "left" ? barThickness + gap : screenW - barThickness - contentWidth - gap
-      y = sectionAlign === "start" ? margin
+      y = barInsetY > 0 ? floatingPosition(barInsetY, screenH, drawnHeight, anchorScreenPos.y + anchorH / 2)
+        : sectionAlign === "start" ? margin
         : (sectionAlign === "end" ? screenH - drawnHeight - margin
           : anchorScreenPos.y + anchorH / 2 - drawnHeight / 2)
     } else { // "top" (default) or "bottom"
-      // Under a floating bar each panel hangs from its own button, held within
-      // the bar's ends.
-      x = barInsetX > 0 ? Math.max(barInsetX, Math.min(anchorScreenPos.x + anchorW / 2 - contentWidth / 2, screenW - barInsetX - contentWidth))
+      x = barInsetX > 0 ? floatingPosition(barInsetX, screenW, contentWidth, anchorScreenPos.x + anchorW / 2)
         : sectionAlign === "start" ? margin
         : (sectionAlign === "end" ? screenW - contentWidth - margin
           : anchorScreenPos.x + anchorW / 2 - contentWidth / 2)
@@ -432,7 +439,7 @@ PanelWindow {
 
     function barPoint(px, py) {
       if (root.barPos === "bottom") return Qt.point(px - root.barInsetX, py - (root.screenH - root.barH - root.barInsetY))
-      if (root.barPos === "right") return Qt.point(px - (root.screenW - root.barW), py)
+      if (root.barPos === "right") return Qt.point(px - (root.screenW - root.barW - root.barInsetX), py - root.barInsetY)
       return Qt.point(px - root.barInsetX, py - root.barInsetY)
     }
 
