@@ -7,6 +7,4 @@ if vim.g.neovide then
   vim.g.neovide_padding_right = 15
   vim.g.neovide_padding_left = 15
   -- vim.g.neovide_theme = "auto"
-  vim.g.gruvbox_material_transparent_background = 0
-  vim.cmd([[colorscheme gruvbox-material]])
 end
