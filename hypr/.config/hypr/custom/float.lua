@@ -121,10 +121,18 @@ function M.focus(direction)
 
 	local boxes, floats = {}, active.floating
 	for _, window in ipairs(hl.get_windows()) do
-		if window.mapped and not window.hidden and window.address ~= active.address
-			and window.workspace and window.workspace.id == active.workspace.id then
+		if
+			window.mapped
+			and not window.hidden
+			and window.address ~= active.address
+			and window.workspace
+			and window.workspace.id == active.workspace.id
+		then
 			floats = floats or window.floating
-			table.insert(boxes, { x = window.at.x, y = window.at.y, w = window.size.x, h = window.size.y, window = window })
+			table.insert(
+				boxes,
+				{ x = window.at.x, y = window.at.y, w = window.size.x, h = window.size.y, window = window }
+			)
 		end
 	end
 	if not floats then
