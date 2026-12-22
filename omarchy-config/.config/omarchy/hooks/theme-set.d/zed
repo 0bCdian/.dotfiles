@@ -1,0 +1,7 @@
+# Publish the rendered theme (themed/zed.json.tpl) where Zed watches for themes.
+src="$HOME/.local/state/omarchy/current/theme/zed.json"
+dest="${XDG_CONFIG_HOME:-$HOME/.config}/zed/themes/omarchy.json"
+
+[[ -f $src && -d ${dest%/*/*} ]] || exit 0
+mkdir -p "${dest%/*}"
+cp "$src" "$dest.tmp" && mv "$dest.tmp" "$dest"

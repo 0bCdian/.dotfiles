@@ -1,0 +1,2 @@
+# Have open Neovims load the new theme (the Signal autocmd in config/autocmds.lua).
+pkill -USR1 --require-handler -x nvim || true
