@@ -378,7 +378,7 @@ Panel {
         }
       }
 
-      AppText {
+      Text {
         Layout.fillWidth: true
         Layout.leftMargin: Style.space(16)
         Layout.rightMargin: Style.space(16)
@@ -454,7 +454,7 @@ Panel {
                     visible: source !== "" && status !== Image.Error
                   }
 
-                  AppText {
+                  Text {
                     id: rowGlyph
                     anchors.centerIn: parent
                     visible: rowSurface.modelData.glyph !== "" && !rowIcon.visible
@@ -474,7 +474,7 @@ Panel {
                     Layout.fillWidth: true
                     spacing: Style.space(6)
 
-                    AppText {
+                    Text {
                       Layout.fillWidth: true
                       text: rowSurface.modelData.summary !== ""
                         ? rowSurface.modelData.summary
@@ -487,7 +487,7 @@ Panel {
                       maximumLineCount: 1
                     }
 
-                    AppText {
+                    Text {
                       text: root.relativeTime(rowSurface.modelData.timestamp)
                       textFormat: Text.PlainText
                       color: root.dim
@@ -496,7 +496,7 @@ Panel {
                     }
                   }
 
-                  AppText {
+                  Text {
                     Layout.fillWidth: true
                     visible: rowSurface.modelData.body !== ""
                     text: rowSurface.modelData.body

@@ -155,7 +155,7 @@ Panel {
         sourceSize.width: 600
       }
 
-      AppText {
+      Text {
         Layout.fillWidth: true
         text: root.imageName !== "" ? root.imageName : "No wallpaper set"
         color: root.foreground

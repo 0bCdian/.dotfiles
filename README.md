@@ -41,15 +41,29 @@ stow hypr
 
 ## Desktop shell — omarchy fork 🐚
 
-The Hyprland desktop shell is a **frozen fork of [omarchy](https://github.com/basecamp/omarchy) 4.0's Quickshell shell** (bar, launcher, notifications, lock, idle, OSD, clipboard, emoji, polkit agent, and the `omarchy-menu` command palette). It replaces the old end4/illogical-impulse (`ii`) shell. Wallpaper stays on my own **waypaper-engine**; theming is curated **gruvbox-material**; the session runs under **uwsm**.
+The Hyprland desktop shell is a **pinned, patched copy of [omarchy](https://github.com/basecamp/omarchy) 4.0's Quickshell shell** (bar, launcher, notifications, lock, idle, OSD, clipboard, emoji, polkit agent, and the `omarchy-menu` command palette). It replaces the old end4/illogical-impulse (`ii`) shell. Wallpaper stays on my own **waypaper-engine**; theming is curated **gruvbox-material**; the session runs under **uwsm**.
 
-This is a *frozen* fork: omarchy naming/paths are kept intact, and future upstream features are ported manually — not tracked from a remote.
+Only my changes live here, in `omarchy.patch`. Get omarchy at the pinned commit and apply them:
+
+```bash
+git init ~/.local/share/omarchy-shell && cd ~/.local/share/omarchy-shell
+git sparse-checkout set applications bin config default icons install shell themes
+git fetch --depth 1 --filter=blob:none https://github.com/basecamp/omarchy b7e2b6069b5c3aba1d474ce1a6b86db57fb2612e
+git checkout FETCH_HEAD && git apply ~/.dotfiles/omarchy.patch
+```
+
+After changing the shell in `~/.local/share/omarchy-shell`, save it:
+
+```bash
+git add -AN . && git diff --binary > ~/.dotfiles/omarchy.patch
+```
+
+To update omarchy, save first, then use a newer commit above in a new folder with `git apply --3way`, and fix any conflicts.
 
 ### Packages this adds
 
 | Package | Deploys to | Purpose |
 |---|---|---|
-| `omarchy-shell` | `~/.local/share/omarchy-shell` (`OMARCHY_PATH`) | vendored shell + `omarchy-*` scripts (theme wallpapers stripped) |
 | `omarchy-config` | `~/.config/omarchy` | `shell.json` bar layout, `gruvbox-material` theme, menu overrides |
 | `uwsm` | `~/.config/uwsm` | session env: exports `OMARCHY_PATH` and prepends its `bin/` to `PATH` |
 | `hypr` | `~/.config/hypr` | launches the shell under uwsm; launcher/menu/clipboard/emoji/restart binds |
@@ -61,8 +75,8 @@ This is a *frozen* fork: omarchy naming/paths are kept intact, and future upstre
 ```bash
 # 1. system deps (Arch): uwsm gpu-screen-recorder gum + AUR localsend, plus
 #    hyprsunset hyprpicker hyprlock satty grim slurp wl-clipboard, nerd fonts.
-# 2. stow the packages
-stow omarchy-shell uwsm omarchy-config hypr
+# 2. get the shell (above), then stow the packages
+stow uwsm omarchy-config hypr
 # 3. shell theme (runtime state, not stowed):
 ln -sfn ~/.config/omarchy/themes/gruvbox-material ~/.local/state/omarchy/current/theme
 # 4. lock PAM (sudo): /etc/pam.d/omarchy-lock-password  (see the plan)
