@@ -2,7 +2,8 @@
 -- windows already float on its workspace, and where it covers them least.
 -- Self-check: lua custom/float.lua
 
-local WIDTH, HEIGHT = 0.6, 0.7 -- share of the free area the first one takes
+local RATIO = 8 / 5
+local SIZE = 0.5 -- of the largest window of that ratio that fits, for the first one
 local SHRINK, SMALLEST = 0.85, 0.6 -- per window already floating, and the limit
 local MARGIN = 10
 local STEPS = 12 -- positions tried along each axis
@@ -18,8 +19,8 @@ end
 -- area: the free part of the monitor; others: the boxes floating in it.
 function M.place(area, others)
 	local scale = math.max(SMALLEST, SHRINK ^ #others)
-	local w = math.floor(area.w * WIDTH * scale)
-	local h = math.floor(area.h * HEIGHT * scale)
+	local height = math.min(area.h, area.w / RATIO) * SIZE * scale
+	local w, h = math.floor(height * RATIO), math.floor(height)
 	local best, best_covered, best_distance
 
 	for i = 0, STEPS do
