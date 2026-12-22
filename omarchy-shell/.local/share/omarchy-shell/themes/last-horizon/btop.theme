@@ -17,7 +17,7 @@ theme[selected_bg]="#e2dddc"
 theme[selected_fg]="#0c0b0c"
 
 # Color of inactive/disabled text
-theme[inactive_fg]="#584e51"
+theme[inactive_fg]="#85767b"
 
 # Color of text appearing on top of graphs
 theme[graph_text]="#e2dddc"

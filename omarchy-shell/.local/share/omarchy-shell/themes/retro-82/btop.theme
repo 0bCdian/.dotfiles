@@ -17,7 +17,7 @@ theme[selected_bg]="#134e5a"
 theme[selected_fg]="#f6dcac"
 
 # Color of inactive/disabled text
-theme[inactive_fg]="#134e5a"
+theme[inactive_fg]="#228da2"
 
 # Misc colors for processes box including mini cpu graphs, details memory graph and details status text
 theme[proc_misc]="#3f8f8a"

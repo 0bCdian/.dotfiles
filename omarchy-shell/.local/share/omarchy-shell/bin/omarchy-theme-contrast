@@ -1,0 +1,94 @@
+#!/usr/bin/python3 -I
+
+# omarchy:summary=Raise a staged theme's text colors to WCAG AA contrast
+# omarchy:args=<colors.toml> | --check <colors.toml>...
+# omarchy:hidden=true
+
+# Fork: omarchy-theme-set-templates runs this on the staged copy of a theme, so
+# every app gets readable colors and the theme's own files keep the originals.
+# Colors that pass are left alone; the rest only change in lightness.
+
+import colorsys, re, subprocess, sys
+
+TEXT, UI = 4.5, 3.0  # WCAG 2.2 AA: regular text, interface parts
+
+
+def rgb(h):
+    return [int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
+def hexa(c):
+    return "#%02x%02x%02x" % tuple(round(x * 255) for x in c)
+
+
+def luminance(h):
+    r, g, b = (x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    a, b = sorted((luminance(a), luminance(b)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def readable(color, surfaces, target):
+    # Lighten on dark backgrounds, darken on light ones.
+    step = 0.004 if luminance(surfaces[0]) < 0.18 else -0.004
+    h, l, s = colorsys.rgb_to_hls(*rgb(color))
+    while min(contrast(color, x) for x in surfaces) < target and 0 < l < 1:
+        l = min(1, max(0, l + step))
+        color = hexa(colorsys.hls_to_rgb(h, l, s))
+    return color
+
+
+def roles(c):
+    base = [c[k] for k in ("background", "dark_background", "lighter_background")]
+    # The raised tone of the bar (Commons/Color.qml).
+    raised = hexa(a + (b - a) * 0.115 for a, b in zip(rgb(c["background"]), rgb(c["foreground"])))
+    everywhere = base + [c["selection"], c["selection_background"], raised]
+    out = {k: (everywhere, TEXT) for k in ("foreground", "bright_foreground", "light_foreground", "selection_foreground", "accent")}
+    out |= {"muted": (base, TEXT), "dark_foreground": (base, UI)}
+    for k in ("red", "yellow", "green", "cyan", "blue", "magenta"):
+        out[k] = out["bright_" + k] = (base, TEXT)
+    out["orange"] = (base, TEXT)
+    return out
+
+
+def adjust(c):
+    # Settle the text color first: the raised tone is mixed from it.
+    c = c | {"foreground": readable(c["foreground"], *roles(c)["foreground"])}
+    return {k: readable(c[k], on, t) for k, (on, t) in roles(c).items()}
+
+
+def load(path):
+    out = subprocess.run(["omarchy-theme-color", "--file", path, "--all"], capture_output=True, text=True, check=True).stdout
+    return dict(line.split("\t", 1) for line in out.splitlines())
+
+
+def main(path):
+    colors = load(path)
+    text = open(path).read()
+    for key, value in adjust(colors).items():
+        if value == colors[key]:
+            continue
+        text, n = re.subn(rf'(?m)^{key}\s*=.*$', f'{key} = "{value}"', text)
+        if not n:
+            text = text.rstrip("\n") + f'\n{key} = "{value}"\n'
+    open(path, "w").write(text)
+
+
+def check(paths):
+    failed = 0
+    for path in paths:
+        c = load(path)
+        c |= adjust(c)
+        for k, (on, target) in roles(c).items():
+            if (worst := min(contrast(c[k], x) for x in on)) < target:
+                failed += 1
+                print(f"{path}: {k} {worst:.2f}, needs {target}")
+    print(f"{len(paths)} themes, {failed} colors below target")
+    sys.exit(failed > 0)
+
+
+if __name__ == "__main__":
+    check(sys.argv[2:]) if sys.argv[1] == "--check" else main(sys.argv[1])

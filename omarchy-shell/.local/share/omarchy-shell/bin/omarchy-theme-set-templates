@@ -437,6 +437,11 @@ render_templates() {
   ' "${pairs[@]}"
 }
 
+# Fork: make the staged colors readable before anything is drawn from them.
+if [[ $ICONS_ONLY != "true" && -f $COLORS_FILE ]]; then
+  omarchy-theme-contrast "$COLORS_FILE" || echo "Couldn't check the contrast of $COLORS_FILE" >&2
+fi
+
 # Only generate dynamic templates for themes with a colors.toml definition
 if [[ -f $COLORS_FILE ]]; then
   value_table=$(mktemp)
