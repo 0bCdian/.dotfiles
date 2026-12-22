@@ -1,0 +1,13 @@
+# Drop the rendered theme (themed/waypaper.json.tpl) in Waypaper Engine's themes folder under its own name and select it.
+src="$HOME/.local/state/omarchy/current/theme/waypaper.json"
+themes="${XDG_CONFIG_HOME:-$HOME/.config}/waypaper-engine/themes"
+name=$(<"$HOME/.local/state/omarchy/current/theme.name")
+
+[[ -f $src && -n $name && -d ${themes%/*} ]] || exit 0
+mkdir -p "$themes"
+dest="$themes/omarchy-$name.json"
+title=$(sed 's/-/ /g; s/\b./\u&/g' <<<"$name")
+sed "s/\"displayName\": \"[^\"]*\"/\"displayName\": \"$title\"/" "$src" >"$dest.tmp" && mv "$dest.tmp" "$dest"
+# Only a running daemon can swap it live.
+pgrep -x waypaper-daemon >/dev/null || exit 0
+timeout 5 waypaper-daemon config set app "{\"theme\":\"omarchy-$name\"}" >/dev/null
