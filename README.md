@@ -55,7 +55,7 @@ git checkout FETCH_HEAD && git apply ~/.dotfiles/omarchy.patch
 After changing the shell in `~/.local/share/omarchy-shell`, save it:
 
 ```bash
-git add -AN . && git diff --binary > ~/.dotfiles/omarchy.patch
+git add -A && git diff --cached --binary > ~/.dotfiles/omarchy.patch
 ```
 
 To update omarchy, save first, then use a newer commit above in a new folder with `git apply --3way`, and fix any conflicts.
