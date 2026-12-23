@@ -17,7 +17,8 @@ hl.config({
 			range = 70,
 			offset = "0 0",
 			render_power = 4,
-			color = "rgba(0000005F)",
+			color = "rgba(00000033)",
+			color_inactive = "rgba(00000000)",
 		},
 
 		dim_inactive = true,
@@ -25,5 +26,8 @@ hl.config({
 		dim_special = 0.5,
 		active_opacity = 1,
 		inactive_opacity = 0.95,
+	},
+	misc = {
+		animate_manual_resizes = true,
 	},
 })
