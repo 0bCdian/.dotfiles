@@ -30,7 +30,7 @@ edit = [
   { run = 'code "%*"', orphan = true, for = "windows" },
 ]
 open = [
-  { run = 'xdg-open %s1', desc = "Open", for = "linux" },
+  { run = 'xdg-open %s1', orphan = true, desc = "Open", for = "linux" },
   { run = 'open %s', desc = "Open", for = "macos" },
   { run = 'start "" "%1"', orphan = true, desc = "Open", for = "windows" },
 ]
