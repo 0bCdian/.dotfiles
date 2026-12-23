@@ -34,10 +34,7 @@ hl.on("hyprland.start", function()
 	-- Some fix idk
 	hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
 
-	-- Audio
-	hl.exec_cmd("easyeffects --hide-window --service-mode")
-
-	-- Clipboard history: omarchy.clipboard runs its own capture inside the shell.
+	-- Clipboard history: vicinae. omarchy.clipboard is disabled in shell.json.
 
 	-- Cursor
 	hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 24")

@@ -174,7 +174,7 @@ hl.layer_rule({ match = { namespace = "omarchy-lock-preview" }, no_anim = true }
 -- `mask` in Osd.qml); it self-animates, so no_anim keeps Hyprland out of it.
 hl.layer_rule({ match = { namespace = "omarchy-osd" }, no_anim = true })
 
--- Menu-triggered captures (omasnap) grab the screen right after the menu
+-- Menu-triggered captures (tensaku) grab the screen right after the menu
 -- closes; a layer fade-out would still be on screen in the shot.
 hl.layer_rule({ match = { namespace = "omarchy-menu" }, no_anim = true })
 

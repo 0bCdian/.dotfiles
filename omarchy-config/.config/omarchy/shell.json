@@ -149,6 +149,7 @@
   ],
   "disabledPlugins": [
     "omarchy.background",
+    "omarchy.clipboard",
     "omarchy.lock"
   ],
   "idle": {

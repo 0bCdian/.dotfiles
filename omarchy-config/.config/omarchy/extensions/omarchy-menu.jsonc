@@ -6,6 +6,9 @@
   "install.webapp": { "when": "false" },
   "remove.webapp":  { "when": "false" },
 
-  // Omasnap only sees the focused monitor; this one can cross monitors.
+  // Clipboard history lives in vicinae.
+  "trigger.clipboard-history": {"action":"vicinae cmd launch clipboard:history"},
+
+  // Picks with slurp, so the region can cross monitors.
   "trigger.capture.screenshot-span": {"icon":"󰍺","label":"Span Monitors","action":"~/.config/omarchy/extensions/capture-span.sh"}
 }

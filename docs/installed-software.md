@@ -18,12 +18,12 @@ sudo pacman -S --needed \
   ethtool fastfetch ffmpegthumbnailer flatpak fnm foliate font-manager freerdp \
   fsarchiver ghostty gifski gimp github-cli glances gnome-calculator \
   gnome-disk-utility gnome-text-editor gnome-tweaks go gpu-screen-recorder gum \
-  handbrake haveged hdparm hplip hwinfo hyprpolkitagent hyprsunset inetutils k9s \
+  handbrake haveged hdparm hplip hwinfo hyprsunset inetutils k9s \
   kdenlive kvantum lact lazygit libreoffice-fresh loupe lsd lsscsi lxappearance \
-  maim man-pages mission-center most mtr ncdu neovide networkmanager-openvpn ntp \
-  nushell nwg-displays nwg-look obs-studio obsidian okular opentofu ouch pamixer \
+  man-pages mission-center most mtr ncdu neovide networkmanager-openvpn ntp \
+  nushell nwg-displays nwg-look obs-studio obsidian okular ouch pamixer \
   pass pika-backup piper putty pv pyenv qalculate-gtk qbittorrent qmk rebuild-detector \
-  rustup satty sddm speedtest-cli sqlc sqlitebrowser steam stow tectonic terraform \
+  rustup sddm speedtest-cli sqlc sqlitebrowser steam stow tectonic \
   timeshift tldr traceroute ttf-opensans uwsm valgrind virtualbox wayland-utils \
   xdg-terminal-exec yazi zig
 ```
@@ -45,9 +45,9 @@ yay -S --needed \
   awww-bin bibata-cursor-theme btop-gpu-git cliamp debtap dnsglobe gomplate-bin \
   gradience gtk-engine-murrine hid_listen httpie-desktop-bin hyprprop-git kanata \
   lazydocker-bin localsend mpvpaper neofetch noisetorch opentabletdriver phonto \
-  power-options-gtk quickshell-git reiserfsprogs sherlock-launcher-bin speedtest-rs \
-  splix swaync-git tensaku ttfx upscayl-bin vicinae visual-studio-code-bin wal-qt \
-  waypai waypaper-engine wayshot webkit2gtk yaru-icon-theme zen-browser-bin
+  power-options-gtk quickshell-git reiserfsprogs speedtest-rs \
+  splix tensaku tenv-bin ttfx upscayl-bin vicinae visual-studio-code-bin wal-qt \
+  waypai waypaper-engine webkit2gtk yaru-icon-theme zen-browser-bin
 ```
 
 `wal-qt` and `waypaper-engine` are my own packages (PKGBUILDs in
@@ -73,7 +73,6 @@ Not tracked by pacman; reinstall with the original command.
 | minikube | `/usr/local/bin` | `curl -LO https://github.com/kubernetes/minikube/releases/latest/download/minikube-linux-amd64 && sudo install minikube-linux-amd64 /usr/local/bin/minikube` |
 | kubectl | `~/.local/bin` | binary from kubernetes.io release (no installer script) |
 | tessl | `~/.local/bin/tessl` | `npm i -g @tessl/cli` |
-| omasnap | `~/.local/bin/omasnap` | built from <https://github.com/omacom/omasnap> (see "Hyprland binding" in its README); required by `omarchy-capture-screenshot` |
 | gowall | `~/.local/bin/gowall` | source in `~/dev/gowall` (<https://github.com/Achno/gowall>), built manually |
 | biome | `~/.local/bin/biome` | release binary from <https://github.com/biomejs/biome> |
 | tt | `~/.local/bin/tt` | release binary, origin not recorded |
@@ -102,9 +101,9 @@ Cruft I would not reinstall: `cursor_bin.zs-old` (268 MB backup).
 
 The shell itself is a stowed copy of the omarchy dev tree (omacom/omarchy,
 `4.0.0.alpha`) under `omarchy-shell/.local/share/omarchy-shell`, not a package.
-It runs on Quickshell (`quickshell-git`) and expects `omasnap`, `hyprpicker`,
+It runs on Quickshell (`quickshell-git`) and expects `tensaku`, `hyprpicker`,
 `slurp`, `grim`, `gpu-screen-recorder`, `inotifywait` (`inotify-tools`) and `mpv` on
-`PATH`. `omasnap` must be recent enough to know `--notify` (2026-12 or later).
+`PATH`. Terraform and OpenTofu versions come from `tenv`.
 
 Plugins (`omarchy plugin list`, only non-default ones):
 
@@ -115,7 +114,7 @@ Plugins (`omarchy plugin list`, only non-default ones):
 | `obsy.waypaper` | this repo, `omarchy-config/.config/omarchy/plugins/waypaper` | stowed; needs `waypaper-daemon` ≥ 3.3.0 on `PATH` |
 
 Disabled first-party plugins: `omarchy.background` (waypaper-engine owns the
-wallpaper), `omarchy.active-window`, `omarchy.dropbox`, `omarchy.elsewhen`,
+wallpaper), `omarchy.clipboard` (vicinae has the history), `omarchy.active-window`, `omarchy.dropbox`, `omarchy.elsewhen`,
 `omarchy.keyboard-layout`. Bar layout lives in `shell.json`.
 
 Local patches on top of the stock shell (lost on a plain upstream update, all
@@ -129,7 +128,7 @@ in commits `eaa79e4` and `dd06755`):
 1. Install EndeavourOS or Arch, then `yay` and the packages in sections 1–2.
 2. `git clone git@github.com:0bCdian/.dotfiles.git ~ && cd ~/.dotfiles && stow <dir>` for each directory you want (see README).
 3. Run the section 3 and 4 commands you need.
-4. Re-clone the lock-explorer plugin into `~/.config/omarchy/plugins/`, build `omasnap`.
+4. Re-clone the lock-explorer plugin into `~/.config/omarchy/plugins/`.
 5. `systemctl --user enable --now waypaper-daemon` and restart the shell (`omarchy restart shell`).
 
 To refresh this list: `pacman -Qentq` (official), `pacman -Qemq` (AUR),

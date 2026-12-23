@@ -57,6 +57,58 @@ index 56415d9..3e3d5a7 100755
        --with "$filename"
  
      # The shell loads the preview into memory when the toast appears and never
+diff --git a/bin/omarchy-capture-screenshot b/bin/omarchy-capture-screenshot
+index 745bee2..eb3dd45 100755
+--- a/bin/omarchy-capture-screenshot
++++ b/bin/omarchy-capture-screenshot
+@@ -2,26 +2,14 @@
+ 
+ # omarchy:summary=Take a screenshot
+ # omarchy:group=capture
+-# omarchy:args=[smart|region|windows|fullscreen|scroll] [copy|save]
+-# omarchy:examples=omarchy screenshot | omarchy capture screenshot region
++# omarchy:examples=omarchy screenshot
+ # omarchy:aliases=omarchy screenshot
+ 
+-if [[ -n ${OMARCHY_SCREENSHOT_DIR:-} && -z ${OMASNAP_SCREENSHOT_DIR:-} ]]; then
+-  export OMASNAP_SCREENSHOT_DIR="$OMARCHY_SCREENSHOT_DIR"
+-fi
++# Fork: tensaku picks and annotates. Drag a region, Space for a window, F for
++# the whole screen, S to scroll. The pick is copied at once; Enter saves it too.
++dir=${OMARCHY_SCREENSHOT_DIR:-$(xdg-user-dir PICTURES)/Screenshots}
++mkdir -p "$dir"
+ 
+-# --notify announces saved shots with Open and Edit buttons instead of a
+-# preview. Omasnap reads that toast's text from this catalog itself:
+-#   omarchy-i18n capture.screenshotSaved, omarchy-i18n capture.screenshotSavedCopied,
+-#   omarchy-i18n capture.screenshotOpen, omarchy-i18n capture.screenshotEdit
+-omasnap_args=(--notify)
+-for arg in "$@"; do
+-  case "$arg" in
+-    copy) omasnap_args+=(--copy) ;;
+-    save) omasnap_args+=(--save) ;;
+-    slurp) ;;
+-    *) omasnap_args+=("$arg") ;;
+-  esac
+-done
+-
+-exec omasnap "${omasnap_args[@]}"
++exec tensaku --capture --auto-copy --copy-command wl-copy \
++  --output-filename "$dir/screenshot-%Y-%m-%d_%H-%M-%S.png" \
++  --actions-on-enter save-to-clipboard --save-after-copy --early-exit
+diff --git a/bin/omarchy-clipboard-open b/bin/omarchy-clipboard-open
+index c23c13a..5b642c4 100755
+--- a/bin/omarchy-clipboard-open
++++ b/bin/omarchy-clipboard-open
+@@ -45,7 +45,7 @@ open_image() {
+   local path="$1"
+ 
+   [[ -r $path ]] || exit 1
+-  exec omasnap --notify "$path"
++  exec tensaku-edit "$path"
+ }
+ 
+ open_text() {
 diff --git a/bin/omarchy-dock b/bin/omarchy-dock
 deleted file mode 100755
 index f9fdf37..0000000

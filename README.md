@@ -74,7 +74,7 @@ To update omarchy, save first, then use a newer commit above in a new folder wit
 
 ```bash
 # 1. system deps (Arch): uwsm gpu-screen-recorder gum + AUR localsend, plus
-#    hyprsunset hyprpicker hyprlock satty grim slurp wl-clipboard, nerd fonts.
+#    hyprsunset hyprpicker hyprlock tensaku grim slurp wl-clipboard, nerd fonts.
 # 2. get the shell (above), then stow the packages
 stow uwsm omarchy-config hypr
 # 3. shell theme (runtime state, not stowed):

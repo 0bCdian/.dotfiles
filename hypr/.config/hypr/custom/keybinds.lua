@@ -108,7 +108,7 @@ hl.bind(mod .. " + F", function() require("custom.float").toggle() end, { descri
 -- ROLLBACK: swap back to hl.dsp.workspace.toggle_special("clipboard")
 hl.bind(
 	"Insert",
-	hl.dsp.exec_cmd("omarchy-shell shell toggle omarchy.clipboard"),
+	hl.dsp.exec_cmd("vicinae cmd launch clipboard:history"),
 	{ description = "Clipboard history" }
 )
 
@@ -251,7 +251,7 @@ hl.bind(
 hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("omarchy-menu"), { description = "Omarchy command menu" })
 hl.bind(
 	mod .. " + V",
-	hl.dsp.exec_cmd("omarchy-shell shell toggle omarchy.clipboard"),
+	hl.dsp.exec_cmd("vicinae cmd launch clipboard:history"),
 	{ description = "Clipboard history" }
 )
 hl.bind(
