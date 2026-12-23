@@ -138,7 +138,7 @@ hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("hidden"), { release = tr
 hl.bind(mod .. " + up", hl.dsp.window.move({ workspace = "special:hidden", follow = false }), { description = "Send window to hidden scratchpad" })
 hl.bind(
 	mod .. " + down",
-	hl.dsp.exec_cmd(home .. "/.config/hypr/custom/scripts/move_to_active_workspace.sh"),
+	function() hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace().id })) end,
 	{ description = "Pull window out of the scratchpad to this workspace" }
 )
 
