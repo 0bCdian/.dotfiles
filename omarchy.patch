@@ -524,73 +524,6 @@ index 247f85d..ac6e750 100755
  # Only generate dynamic templates for themes with a colors.toml definition
  if [[ -f $COLORS_FILE ]]; then
    value_table=$(mktemp)
-diff --git a/bin/omarchy-toggle-idle b/bin/omarchy-toggle-idle
-index 022a685..3ed7487 100755
---- a/bin/omarchy-toggle-idle
-+++ b/bin/omarchy-toggle-idle
-@@ -7,11 +7,30 @@
- 
- STATE_DIR="$HOME/.local/state/omarchy/indicators"
- STATE_FILE="$STATE_DIR/stay-awake"
-+INHIBIT_PID_FILE="$STATE_DIR/stay-awake.inhibit.pid"
- 
- stay_awake_enabled() {
-   [[ -f $STATE_FILE ]]
- }
- 
-+# Fork: hypridle (not quickshell) drives the actual lock/screensaver timeouts,
-+# and already respects `systemd-inhibit --what=idle` out of the box. Holding one
-+# here is how this toggle reaches hypridle without hypridle needing to know
-+# anything about omarchy's stay-awake state.
-+start_inhibitor() {
-+  if [[ -f $INHIBIT_PID_FILE ]] && kill -0 "$(cat "$INHIBIT_PID_FILE")" 2>/dev/null; then
-+    return
-+  fi
-+  systemd-inhibit --what=idle --who=omarchy --why="Stay awake requested" --mode=block sleep infinity &
-+  echo $! >"$INHIBIT_PID_FILE"
-+  disown
-+}
-+
-+stop_inhibitor() {
-+  [[ -f $INHIBIT_PID_FILE ]] && kill "$(cat "$INHIBIT_PID_FILE")" 2>/dev/null
-+  rm -f "$INHIBIT_PID_FILE"
-+}
-+
- print_status() {
-   if stay_awake_enabled; then
-     printf '{"enabled":true,"class":"enabled","tooltip":"Allow Idle Lock & Screensaver"}\n'
-@@ -28,14 +47,19 @@ print_idle_state() {
-   fi
- }
- 
-+# The shell's omarchy.idle service watches STATE_DIR, so touching/removing the
-+# state file is enough to refresh the bar indicator — the old
-+# `omarchy-shell -q omarchy.indicators refresh` IPC no longer exists.
- apply_state() {
-   case "$1" in
-     stay-awake)
-       mkdir -p "$STATE_DIR"
-       touch "$STATE_FILE"
-+      start_inhibitor
-       ;;
-     allow-idle)
-       rm -f "$STATE_FILE"
-+      stop_inhibitor
-       ;;
-   esac
- }
-@@ -60,6 +84,11 @@ case "${1:-toggle}" in
-   status|--status)
-     print_status
-     ;;
-+  reconcile)
-+    # Re-arm the inhibitor hold on shell startup; the systemd-inhibit process
-+    # itself doesn't survive a reboot/logout even though the state file does.
-+    if stay_awake_enabled; then start_inhibitor; else stop_inhibitor; fi
-+    ;;
-   *)
-     echo "Usage: omarchy-toggle-idle [toggle|stay-awake|allow-idle|status]" >&2
-     exit 1
 diff --git a/default/hypr/toggles/dock-glassy.lua b/default/hypr/toggles/dock-glassy.lua
 deleted file mode 100644
 index f686f73..0000000
@@ -4907,6 +4840,26 @@ index eb7431f..834c3bd 100644
  import QtQuick
  import QtQuick.Layouts
  import Quickshell
+diff --git a/shell/plugins/services/idle/Service.qml b/shell/plugins/services/idle/Service.qml
+index 2eb3c20..dcfcfde 100644
+--- a/shell/plugins/services/idle/Service.qml
++++ b/shell/plugins/services/idle/Service.qml
+@@ -355,6 +355,15 @@ Item {
+     onTriggered: screensaverInhibitService.running = true
+   }
+ 
++  // hypridle drives lock, dpms and suspend, and only honours logind inhibitors.
++  Process {
++    id: stayAwakeInhibitor
++    command: ["systemd-inhibit", "--what=idle", "--who=omarchy", "--why=Stay awake requested", "--mode=block", "cat"]
++    // cat exits when this pipe closes, so the hold cannot outlive the shell.
++    stdinEnabled: true
++    running: root.stayAwake
++  }
++
+   Process {
+     id: stayAwakeStateProbe
+     command: ["bash", "-c", "mkdir -p \"$HOME/.local/state/omarchy/indicators\"; if [[ -f $HOME/.local/state/omarchy/indicators/stay-awake ]]; then echo yes; else echo no; fi"]
 diff --git a/shell/plugins/services/media/BarWidget.qml b/shell/plugins/services/media/BarWidget.qml
 index 9a69f1e..0bb02b4 100644
 --- a/shell/plugins/services/media/BarWidget.qml

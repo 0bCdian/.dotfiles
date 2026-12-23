@@ -27,10 +27,9 @@ hl.on("hyprland.start", function()
 	-- D-Bus org.freedesktop.ScreenSaver.Inhibit, which omarchy.idle's
 	-- Wayland-only IdleMonitor never sees). omarchy.idle's own timeouts are
 	-- 0 (disabled) in shell.json; the bar's
-	-- Stay Awake toggle now pauses hypridle via a systemd-inhibit hold
-	-- (see omarchy-toggle-idle) instead of touching omarchy.idle.
+	-- Stay Awake toggle pauses hypridle via a systemd-inhibit hold in
+	-- omarchy.idle's Service.qml.
 	hl.exec_cmd("hypridle")
-	hl.exec_cmd("sleep 2 && omarchy-toggle-idle reconcile")
 	hl.exec_cmd("dbus-update-activation-environment --all")
 	-- Some fix idk
 	hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
