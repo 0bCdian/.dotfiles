@@ -9,3 +9,6 @@ weather.json
 # Rewritten by fish itself: prompt cache and universal variables
 fish/.config/fish/fish_variables
 fish/.config/fish/fish_variables.*
+
+# Local notes
+/docs/

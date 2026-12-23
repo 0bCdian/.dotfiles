@@ -79,13 +79,9 @@ To update omarchy, save first, then use a newer commit above in a new folder wit
 stow uwsm omarchy-config hypr
 # 3. shell theme (runtime state, not stowed):
 ln -sfn ~/.config/omarchy/themes/gruvbox-material ~/.local/state/omarchy/current/theme
-# 4. lock PAM (sudo): /etc/pam.d/omarchy-lock-password  (see the plan)
+# 4. lock PAM (sudo): /etc/pam.d/omarchy-lock-password
 # 5. log in via the "hyprland-uwsm" session at the greeter
 ```
-
-> The full step-by-step (system integration + cutover) lives in
-> `docs/superpowers/plans/2026-07-19-omarchy-shell-fork.md`; the design rationale
-> is in `docs/superpowers/specs/2026-07-19-omarchy-shell-fork-design.md`.
 
 ### Relationship to end4 / `ii`
 
@@ -96,8 +92,7 @@ in-repo path back to it. The last commit that still carried `ii` is tagged
 `end4-final` if it is ever needed.
 
 The shell is now maintained as an independent fork of omarchy's, tracking
-upstream selectively rather than following it. See `docs/` for the re-vendor
-procedure.
+upstream selectively rather than following it.
 
 ---
 
