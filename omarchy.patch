@@ -58,30 +58,35 @@ index 56415d9..3e3d5a7 100755
  
      # The shell loads the preview into memory when the toast appears and never
 diff --git a/bin/omarchy-capture-screenshot b/bin/omarchy-capture-screenshot
-index 745bee2..b6bd85f 100755
+index 745bee2..fec2455 100755
 --- a/bin/omarchy-capture-screenshot
 +++ b/bin/omarchy-capture-screenshot
-@@ -2,26 +2,25 @@
+@@ -2,26 +2,33 @@
  
  # omarchy:summary=Take a screenshot
  # omarchy:group=capture
 -# omarchy:args=[smart|region|windows|fullscreen|scroll] [copy|save]
-+# omarchy:args=[smart|region|windows|fullscreen]
- # omarchy:examples=omarchy screenshot | omarchy capture screenshot region
+-# omarchy:examples=omarchy screenshot | omarchy capture screenshot region
++# omarchy:args=[window|fullscreen]
++# omarchy:examples=omarchy screenshot | omarchy capture screenshot fullscreen
  # omarchy:aliases=omarchy screenshot
  
 -if [[ -n ${OMARCHY_SCREENSHOT_DIR:-} && -z ${OMASNAP_SCREENSHOT_DIR:-} ]]; then
 -  export OMASNAP_SCREENSHOT_DIR="$OMARCHY_SCREENSHOT_DIR"
 -fi
-+# Fork: copies and saves at once, then a notification opens it in tensaku.
-+# tensaku --capture cannot do this: it always opens its editor.
++# Fork: hyprscreenshot freezes, selects and captures. The result is copied and
++# saved, then a notification opens it in tensaku.
 +dir=${OMARCHY_SCREENSHOT_DIR:-$(xdg-user-dir PICTURES)/Screenshots}
 +file="$dir/screenshot-$(date +%F_%H-%M-%S).png"
 +
-+# First line is the freeze PID, printed even when the pick is cancelled.
-+{ read -r freeze; read -r geo; } < <(omarchy-capture-region "${1:-smart}" --keep-freeze)
-+trap '[[ -n $freeze ]] && kill "$freeze" 2>/dev/null' EXIT
-+[[ -n $geo ]] || exit 1
++target=()
++case ${1:-} in
++fullscreen) target=(--monitor "$(hyprctl monitors -j | jq -r '.[] | select(.focused).name')") ;;
++window) # hyprscreenshot itself cannot snap to a window
++  geo=$(omarchy-capture-region windows) || exit 1
++  target=(--region "$geo")
++  ;;
++esac
  
 -# --notify announces saved shots with Open and Edit buttons instead of a
 -# preview. Omasnap reads that toast's text from this catalog itself:
@@ -96,8 +101,12 @@ index 745bee2..b6bd85f 100755
 -    *) omasnap_args+=("$arg") ;;
 -  esac
 -done
-+if ! { mkdir -p "$dir" && grim -g "$geo" "$file"; }; then
-+  omarchy-notification-send -u critical "Screenshot failed" "$file"
++mkdir -p "$dir"
++error=$(hyprscreenshot "${target[@]}" --stdout 2>&1 >"$file")
++if [[ ! -s $file ]]; then
++  rm -f "$file"
++  # Cancelling exits 1 too, but prints nothing.
++  [[ -z $error ]] || omarchy-notification-send -u critical "Screenshot failed" --body-text "$error"
 +  exit 1
 +fi
 +wl-copy --type image/png <"$file"

@@ -7,7 +7,7 @@
 
 options() {
   omarchy-capture-screenrecording --status >/dev/null 2>&1 && echo "Stop recording"
-  printf '%s\n' "Region or window" "Full screen" "Scrolling" "Text" "QR code" "Color" \
+  printf '%s\n' "Region" "Window" "Full screen" "Scrolling" "Text" "QR code" "Color" \
     "Record" "Record with desktop audio" "Record with desktop audio and microphone"
   omarchy-hw-webcam && echo "Record with audio and webcam"
 }
@@ -17,7 +17,8 @@ pick=$(options | vicinae dmenu --navigation-title "Capture" --no-section --place
 record=omarchy-capture-screenrecording
 case $pick in
 "Stop recording") cmd=($record --stop-recording) ;;
-"Region or window") cmd=(omarchy-capture-screenshot) ;;
+"Region") cmd=(omarchy-capture-screenshot) ;;
+"Window") cmd=(omarchy-capture-screenshot window) ;;
 "Full screen") cmd=(omarchy-capture-screenshot fullscreen) ;;
 "Scrolling")
   # tensaku stitches these, so they open in its editor; Enter copies and saves.
