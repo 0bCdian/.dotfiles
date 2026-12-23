@@ -7,8 +7,5 @@
   "remove.webapp":  { "when": "false" },
 
   // Clipboard history lives in vicinae.
-  "trigger.clipboard-history": {"action":"vicinae cmd launch clipboard:history"},
-
-  // Picks with slurp, so the region can cross monitors.
-  "trigger.capture.screenshot-span": {"icon":"󰍺","label":"Span Monitors","action":"~/.config/omarchy/extensions/capture-span.sh"}
+  "trigger.clipboard-history": {"action":"vicinae cmd launch clipboard:history"}
 }

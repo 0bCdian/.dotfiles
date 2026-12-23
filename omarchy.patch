@@ -58,25 +58,30 @@ index 56415d9..3e3d5a7 100755
  
      # The shell loads the preview into memory when the toast appears and never
 diff --git a/bin/omarchy-capture-screenshot b/bin/omarchy-capture-screenshot
-index 745bee2..eb3dd45 100755
+index 745bee2..b6bd85f 100755
 --- a/bin/omarchy-capture-screenshot
 +++ b/bin/omarchy-capture-screenshot
-@@ -2,26 +2,14 @@
+@@ -2,26 +2,25 @@
  
  # omarchy:summary=Take a screenshot
  # omarchy:group=capture
 -# omarchy:args=[smart|region|windows|fullscreen|scroll] [copy|save]
--# omarchy:examples=omarchy screenshot | omarchy capture screenshot region
-+# omarchy:examples=omarchy screenshot
++# omarchy:args=[smart|region|windows|fullscreen]
+ # omarchy:examples=omarchy screenshot | omarchy capture screenshot region
  # omarchy:aliases=omarchy screenshot
  
 -if [[ -n ${OMARCHY_SCREENSHOT_DIR:-} && -z ${OMASNAP_SCREENSHOT_DIR:-} ]]; then
 -  export OMASNAP_SCREENSHOT_DIR="$OMARCHY_SCREENSHOT_DIR"
 -fi
-+# Fork: tensaku picks and annotates. Drag a region, Space for a window, F for
-+# the whole screen, S to scroll. The pick is copied at once; Enter saves it too.
++# Fork: copies and saves at once, then a notification opens it in tensaku.
++# tensaku --capture cannot do this: it always opens its editor.
 +dir=${OMARCHY_SCREENSHOT_DIR:-$(xdg-user-dir PICTURES)/Screenshots}
-+mkdir -p "$dir"
++file="$dir/screenshot-$(date +%F_%H-%M-%S).png"
++
++# First line is the freeze PID, printed even when the pick is cancelled.
++{ read -r freeze; read -r geo; } < <(omarchy-capture-region "${1:-smart}" --keep-freeze)
++trap '[[ -n $freeze ]] && kill "$freeze" 2>/dev/null' EXIT
++[[ -n $geo ]] || exit 1
  
 -# --notify announces saved shots with Open and Edit buttons instead of a
 -# preview. Omasnap reads that toast's text from this catalog itself:
@@ -91,11 +96,15 @@ index 745bee2..eb3dd45 100755
 -    *) omasnap_args+=("$arg") ;;
 -  esac
 -done
--
++if ! { mkdir -p "$dir" && grim -g "$geo" "$file"; }; then
++  omarchy-notification-send -u critical "Screenshot failed" "$file"
++  exit 1
++fi
++wl-copy --type image/png <"$file"
+ 
 -exec omasnap "${omasnap_args[@]}"
-+exec tensaku --capture --auto-copy --copy-command wl-copy \
-+  --output-filename "$dir/screenshot-%Y-%m-%d_%H-%M-%S.png" \
-+  --actions-on-enter save-to-clipboard --save-after-copy --early-exit
++omarchy-notification-send -g 󰄀 --image "$file" -t 8000 \
++  "Screenshot copied and saved" "Click to edit" --exec tensaku-edit "$file"
 diff --git a/bin/omarchy-clipboard-open b/bin/omarchy-clipboard-open
 index c23c13a..5b642c4 100755
 --- a/bin/omarchy-clipboard-open

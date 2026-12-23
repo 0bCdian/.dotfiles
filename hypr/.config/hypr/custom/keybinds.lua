@@ -69,11 +69,11 @@ hl.bind(mod_ctl .. " + I", hl.dsp.window.move({ direction = "up" }), { descripti
 hl.bind(mod_ctl .. " + K", hl.dsp.window.move({ direction = "down" }), { description = "Move window down" })
 
 -- Misc system keys
--- ROLLBACK: swap back to hl.dsp.exec_cmd(home .. "/.config/rofi/applets/bin/screenshot.sh")
+hl.bind("Print", hl.dsp.exec_cmd("omarchy-capture-screenshot"), { description = "Screenshot" })
 hl.bind(
-	"Print",
-	hl.dsp.exec_cmd("omarchy-menu toggle capture"),
-	{ description = "Capture menu (screenshot/record/text/color)" }
+	"SHIFT + Print",
+	hl.dsp.exec_cmd(home .. "/.local/share/vicinae/scripts/capture.sh"),
+	{ description = "Capture options (record/text/QR/color)" }
 )
 hl.bind(
 	mod_alt .. " + Print",
