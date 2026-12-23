@@ -158,9 +158,13 @@
   },
   "plugins": [
     {
+      "id": "io.github.sirjul1337.lock-explorer",
       "blankMs": 60000,
-      "design": "vhs",
-      "id": "io.github.sirjul1337.lock-explorer"
+      "design": "terminal",
+      "openAs": "full",
+      "favorites": [
+        "vhs"
+      ]
     },
     {
       "animationStyle": "zoom",
