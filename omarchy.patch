@@ -1784,7 +1784,7 @@ index f6310bf..fdd99d4 100644
      readonly property real alongLength: (root.vertical ? root.implicitHeight : root.implicitWidth) + reach
  
 diff --git a/shell/plugins/bar/widgets/Tray.qml b/shell/plugins/bar/widgets/Tray.qml
-index dee6991..771acaa 100644
+index dee6991..5e95e3b 100644
 --- a/shell/plugins/bar/widgets/Tray.qml
 +++ b/shell/plugins/bar/widgets/Tray.qml
 @@ -13,6 +13,28 @@ BarWidget {
@@ -1890,7 +1890,7 @@ index dee6991..771acaa 100644
            }
          }
  
-@@ -475,6 +502,48 @@ BarWidget {
+@@ -475,6 +502,64 @@ BarWidget {
      }
    }
  
@@ -1900,38 +1900,54 @@ index dee6991..771acaa 100644
 +    owner: root
 +    bar: root.bar
 +    open: root.dropdownOpen
-+    property string hoveredName: ""
-+    onOpenChanged: hoveredName = ""
-+    contentWidth: dropdownPopup.fittedContentWidth(Math.max(dropdownGrid.implicitWidth, Style.space(132)) + dropdownPopup.verticalContentInset)
-+    contentHeight: dropdownPopup.fittedContentHeight(dropdownColumn.implicitHeight)
++    property Item hoveredItem: null
++    onOpenChanged: hoveredItem = null
++    contentWidth: dropdownPopup.fittedContentWidth(dropdownGrid.implicitWidth + dropdownPopup.verticalContentInset)
++    contentHeight: dropdownPopup.fittedContentHeight(dropdownGrid.implicitHeight)
 +
-+    Column {
-+      id: dropdownColumn
-+      anchors.fill: parent
-+      spacing: Style.space(6)
++    Grid {
++      id: dropdownGrid
++      anchors.centerIn: parent
++      columns: Math.max(1, Math.min(6, root.dropdownItems.length <= 4 ? root.dropdownItems.length : Math.ceil(Math.sqrt(root.dropdownItems.length))))
 +
-+      Grid {
-+        id: dropdownGrid
-+        anchors.horizontalCenter: parent.horizontalCenter
-+        columns: Math.max(1, Math.min(6, root.dropdownItems.length <= 4 ? root.dropdownItems.length : Math.ceil(Math.sqrt(root.dropdownItems.length))))
-+
-+        Repeater {
-+          model: root.dropdownItems
-+          TrayItem { inPanel: true }
-+        }
++      Repeater {
++        model: root.dropdownItems
++        TrayItem { inPanel: true }
 +      }
++    }
++  }
 +
-+      // Names the icon under the pointer: the bar's tooltips only reach widgets
-+      // on the bar. Always there, so the panel keeps its size.
++  // Names the icon under the pointer, below the panel: the bar's own tooltips
++  // only reach widgets on the bar.
++  PopupWindow {
++    id: dropdownTooltip
++    readonly property int gap: dropdownPopup.padding + Style.space(6)
++    readonly property string name: dropdownPopup.hoveredItem ? root.trayTooltip(dropdownPopup.hoveredItem.modelData) : ""
++    visible: root.dropdownOpen && name !== ""
++    anchor.item: dropdownPopup.hoveredItem
++    anchor.edges: Edges.Bottom
++    anchor.gravity: Edges.Bottom
++    color: "transparent"
++    // Covers the gap up to the icon, so it must not take the pointer.
++    mask: Region {}
++    implicitWidth: tooltipLabel.implicitWidth + Style.spacing.controlPaddingX * 2
++    implicitHeight: gap + tooltipLabel.implicitHeight + Style.spacing.controlPaddingY * 2
++
++    BorderSurface {
++      anchors.fill: parent
++      anchors.topMargin: dropdownTooltip.gap
++      color: Commons.Color.tooltip.background
++      borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, Style.normalBorderWidth)
++      radius: Style.cornerRadius
++
 +      Text {
++        id: tooltipLabel
++        anchors.centerIn: parent
 +        textFormat: Text.PlainText
-+        width: parent.width
-+        horizontalAlignment: Text.AlignHCenter
-+        text: dropdownPopup.hoveredName
-+        color: root.foreground
++        text: dropdownTooltip.name
++        color: Commons.Color.tooltip.text
 +        font.family: root.fontFamily
-+        font.pixelSize: Style.font.caption
-+        elide: Text.ElideRight
++        font.pixelSize: Style.font.bodySmall
 +      }
 +    }
 +  }
@@ -1939,7 +1955,7 @@ index dee6991..771acaa 100644
    PopupCard {
      id: managePopup
      anchorItem: root
-@@ -950,20 +1019,32 @@ BarWidget {
+@@ -950,20 +1035,32 @@ BarWidget {
      id: trayItemRoot
  
      required property var modelData
@@ -1977,24 +1993,24 @@ index dee6991..771acaa 100644
        icon: trayItemRoot.modelData.icon
      }
  
-@@ -973,8 +1054,14 @@ BarWidget {
+@@ -973,8 +1070,14 @@ BarWidget {
        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
        hoverEnabled: true
        cursorShape: Qt.PointingHandCursor
 -      onEntered: if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
 -      onExited: if (root.bar) root.bar.hideTooltip(trayItemRoot)
 +      onEntered: {
-+        if (trayItemRoot.inPanel) dropdownPopup.hoveredName = root.trayTooltip(modelData)
++        if (trayItemRoot.inPanel) dropdownPopup.hoveredItem = trayItemRoot
 +        else if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
 +      }
 +      onExited: {
 +        if (!trayItemRoot.inPanel) { if (root.bar) root.bar.hideTooltip(trayItemRoot) }
-+        else if (dropdownPopup.hoveredName === root.trayTooltip(modelData)) dropdownPopup.hoveredName = ""
++        else if (dropdownPopup.hoveredItem === trayItemRoot) dropdownPopup.hoveredItem = null
 +      }
        onPressed: function(mouse) {
          if (mouse.button === Qt.RightButton) {
            trayItemRoot.displayMenu(mouse)
-@@ -990,6 +1077,7 @@ BarWidget {
+@@ -990,6 +1093,7 @@ BarWidget {
            trayItemRoot.displayMenu(mouse)
          } else {
            trayItemRoot.modelData.activate()
