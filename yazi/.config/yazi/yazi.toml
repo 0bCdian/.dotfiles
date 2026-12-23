@@ -17,7 +17,7 @@ show_symlink = true
 tab_size = 2
 max_width = 600
 max_height = 900
-cache_dir = ""
+cache_dir = "/home/obsy/.cache/yazi"
 image_filter = "triangle"
 image_quality = 75
 sixel_fraction = 15
@@ -126,8 +126,7 @@ rules = [
 ]
 
 [tasks]
-micro_workers = 10
-macro_workers = 25
+preload_workers = 8
 bizarre_retry = 5
 image_alloc = 536870912  # 512MB
 image_bound = [0, 0]
