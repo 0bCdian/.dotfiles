@@ -135,6 +135,7 @@ Panel {
       body: sanitizeBody(e.body, app, e.appIcon),
       image: String(e.image || ""),
       glyph: String(e.glyph || ""),
+      execArgv: String(e.execArgv || ""),
       urgency: typeof e.urgency === "number" ? e.urgency : 1,
       key: String(e.key || ""),
       timestamp: Math.round(Number(e.ts || e.closed_ts || 0) * 1000),
@@ -207,6 +208,28 @@ Panel {
     liveEntries = []
     rebuild()
     ipc(["dismissAll"])
+  }
+
+  // The sender's --exec command, which the service stores with the row, so it
+  // still works from history. Same rules as the service's parseExecArgv.
+  function clickCommand(row) {
+    try {
+      var argv = JSON.parse(row.execArgv)
+      var valid = Array.isArray(argv) && argv.length > 0
+        && argv.every(function(word) { return typeof word === "string" })
+        && argv[0] !== "" && argv[0].charAt(0) !== "-"
+      return valid ? argv : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  function activateRow(row) {
+    var argv = clickCommand(row)
+    if (!argv) return dismissRow(row)
+    Util.execArgv(argv)
+    if (row.live) dismissRow(row)
+    root.close()
   }
 
   function dismissRow(row) {
@@ -312,21 +335,13 @@ Panel {
     open: root.opened
     focusTarget: searchField
     contentWidth: panel.fittedContentWidth(Style.space(420))
-    contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(560))
-
-    // One Flickable around the whole column. A nested fillHeight Flickable
-    // collapses to zero here, because the panel sizes itself from
-    // column.implicitHeight and fillHeight has no height to fill yet.
-    Flickable {
-      anchors.fill: parent
-      contentWidth: width
-      contentHeight: column.implicitHeight
-      clip: true
-      boundsBehavior: Flickable.StopAtBounds
+    contentHeight: panel.fittedContentHeight(header.implicitHeight + (root.hasRows ? list.anchors.topMargin + rowColumn.implicitHeight : 0), Style.space(560))
 
     ColumnLayout {
-      id: column
-      width: parent.width
+      id: header
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
       spacing: Style.space(8)
 
       RowLayout {
@@ -339,6 +354,7 @@ Panel {
         PanelSectionHeader {
           Layout.fillWidth: true
           text: root.dnd ? "Notifications — silenced" : "Notifications"
+          fontSize: Style.font.subtitle
         }
 
         PanelActionButton {
@@ -391,12 +407,26 @@ Panel {
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
       }
+    }
+
+    // Only the rows scroll. The panel is sized from the header and rowColumn,
+    // never from this Flickable, which just fills what is left.
+    Flickable {
+      id: list
+      anchors.top: header.bottom
+      anchors.topMargin: root.hasRows ? Style.space(8) : 0
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      visible: root.hasRows
+      contentWidth: width
+      contentHeight: rowColumn.implicitHeight
+      clip: true
+      boundsBehavior: Flickable.StopAtBounds
 
       ColumnLayout {
           id: rowColumn
-          Layout.fillWidth: true
-          Layout.bottomMargin: Style.space(12)
-          visible: root.hasRows
+          width: parent.width
           spacing: Style.space(6)
 
           Repeater {
@@ -420,10 +450,12 @@ Panel {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                // Left and right both dismiss: there is no reliable way to
-                // invoke a notification's default action from an archived row,
-                // so a click that silently does nothing would be worse.
-                onClicked: root.dismissRow(rowSurface.modelData)
+                // Left runs the row's own command, or dismisses when it has
+                // none; right always dismisses.
+                onClicked: function(mouse) {
+                  if (mouse.button === Qt.RightButton) root.dismissRow(rowSurface.modelData)
+                  else root.activateRow(rowSurface.modelData)
+                }
               }
 
               RowLayout {
@@ -440,7 +472,7 @@ Panel {
                   Layout.preferredHeight: Style.space(28)
                   Layout.alignment: Qt.AlignTop
                   Layout.topMargin: Style.space(2)
-                  visible: rowGlyph.visible || rowIcon.visible
+                  visible: rowIcon.status === Image.Ready || rowSurface.modelData.glyph !== ""
 
                   Image {
                     id: rowIcon
@@ -451,13 +483,13 @@ Panel {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     smooth: true
-                    visible: source !== "" && status !== Image.Error
+                    visible: status === Image.Ready
                   }
 
                   Text {
                     id: rowGlyph
                     anchors.centerIn: parent
-                    visible: rowSurface.modelData.glyph !== "" && !rowIcon.visible
+                    visible: rowIcon.status !== Image.Ready
                     text: rowSurface.modelData.glyph
                     textFormat: Text.PlainText
                     color: Commons.Color.notifications.text
@@ -513,7 +545,6 @@ Panel {
             }
           }
         }
-      }
     }
   }
 }

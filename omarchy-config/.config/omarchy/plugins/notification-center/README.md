@@ -38,10 +38,10 @@ on.
 - The count is notifications *still on screen*. Once a toast expires it stops
   counting but stays in the list, because that is the only "unread" the
   rewritten service still models.
-- Clicking a row dismisses it. A live toast is dismissed by summary substring,
-  so a same-titled sibling toast goes with it. There is deliberately no click-to-invoke: an
-  archived row has no live actions to invoke, so the click would silently do
-  nothing on exactly the rows you are most likely to click.
+- Clicking a row runs the command its sender attached (`omarchy-notification-send
+  --exec`), also from history: screenshots open in tensaku this way. A row without
+  one is dismissed instead. Right click always dismisses. A live toast is dismissed
+  by summary substring, so a same-titled sibling toast goes with it.
 
 ## Settings
 
