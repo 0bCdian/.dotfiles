@@ -6,3 +6,4 @@
 
 -- Calculators (GNOME Calculator, Qalculate) look awful tiled.
 hl.window_rule({ match = { class = "(?i).*(calculator|qalculate).*" }, float = true, center = true })
+hl.window_rule({ match = { title = "Tensaku" }, float = true, center = true })
