@@ -30,4 +30,7 @@ hl.config({
 	misc = {
 		animate_manual_resizes = true,
 	},
+	xwayland = {
+		force_zero_scaling = true,
+	},
 })
