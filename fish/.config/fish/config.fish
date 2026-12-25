@@ -16,9 +16,14 @@ if status is-interactive # Commands to run in interactive sessions can go here
 
     # Aliases
     alias pamcan pacman
+    alias duf 'duf --theme ansi'
     alias ls 'eza --icons'
     alias clear "printf '\033[2J\033[3J\033[1;1H'"
 
 end
 
 fish_add_path /home/obsy/.spicetify
+
+if status is-interactive
+    atuin init fish | source
+end

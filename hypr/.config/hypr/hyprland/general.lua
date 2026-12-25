@@ -28,7 +28,13 @@ hl.monitor({
 -----------------
 -- Old: gesture = FINGERS, DIRECTION, ACTION, [args]
 hl.gesture({ fingers = 3, direction = "swipe", action = "move" })
-hl.gesture({ fingers = 3, direction = "pinch", action = "float" })
+hl.gesture({
+	fingers = 3,
+	direction = "pinch",
+	action = function()
+		require("custom.float").toggle()
+	end,
+})
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 
 -- These two used a dispatcher (global shortcut) as the action.
@@ -72,7 +78,7 @@ hl.config({
 		gaps_out = 5,
 		gaps_workspaces = 50,
 
-		border_size = 1,
+		border_size = 0,
 		-- Live values. These used to be overridden by hyprland/colors.lua, which
 		-- loaded afterwards and silently won, so editing them here did nothing.
 		-- colors.lua was ii's generated theme file; nothing regenerates it now,
@@ -117,16 +123,18 @@ hl.config({
 
 		shadow = {
 			enabled = true,
-			range = 50,
-			offset = "0 4",
-			render_power = 10,
-			color = "rgba(00000027)",
+			-- Dark and cast down-right, after worm/picom. Floating windows only:
+			-- rules.lua sets no_shadow on tiled ones.
+			range = 28,
+			offset = "8 10",
+			render_power = 2,
+			color = "rgba(000000b0)",
 		},
 
 		-- Dim
 		dim_inactive = true,
-		dim_strength = 0.05,
-		dim_special = 0.07,
+		dim_strength = 0.3,
+		dim_special = 0.5,
 	},
 
 	input = {
@@ -151,7 +159,7 @@ hl.config({
 		background_color = "rgba(101417FF)", -- was hyprland/colors.lua
 		disable_hyprland_logo = true,
 		disable_splash_rendering = true,
-		vrr = 1,
+		vrr = 0, -- BenQ (DP-1) stutters with VRR; DP-2 opts in via monitors.lua
 		mouse_move_enables_dpms = true,
 		key_press_enables_dpms = true,
 		animate_manual_resizes = false,

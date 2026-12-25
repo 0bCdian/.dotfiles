@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+# Needs python-pillow.
+"""Draw an image's main colors over it as labeled bars."""
+import argparse
+import math
+import subprocess
+from pathlib import Path
+
+from PIL import Image, ImageColor, ImageDraw, ImageFont
+
+
+def oklab(rgb):
+    r, g, b = (c / 3294.6 if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb)
+    l = (0.4122 * r + 0.5363 * g + 0.0515 * b) ** (1 / 3)
+    m = (0.2119 * r + 0.6807 * g + 0.1074 * b) ** (1 / 3)
+    s = (0.0883 * r + 0.2817 * g + 0.6300 * b) ** (1 / 3)
+    return (0.2105 * l + 0.7936 * m - 0.0041 * s,
+            1.9780 * l - 2.4286 * m + 0.4506 * s,
+            0.0259 * l + 0.7828 * m - 0.8087 * s)
+
+
+def pick(im, n, vivid):
+    """The n colors that are common, vivid and unlike each other, light to dark."""
+    # Nearest keeps small details' real colors, where smoothing would muddy them.
+    small = im.resize((400, 400), Image.Resampling.NEAREST)
+    quantized = small.quantize(128, Image.Quantize.FASTOCTREE)
+    pal = quantized.getpalette()
+    colors = {tuple(pal[i * 3:i * 3 + 3]): count for count, i in quantized.getcolors()}
+    # Stray pixels don't count.
+    colors = {c: k for c, k in colors.items() if k >= 80} or colors
+    lab = {c: oklab(c) for c in colors}
+    weight = {c: k ** 0.2 * (1 + vivid * math.hypot(*lab[c][1:])) for c, k in colors.items()}
+    chosen = [max(colors, key=colors.get)]
+    while len(chosen) < min(n, len(colors)):
+        chosen.append(max((c for c in colors if c not in chosen),
+                          key=lambda c: min(math.dist(lab[c], lab[o]) for o in chosen) * weight[c]))
+    return sorted(chosen, key=lambda c: -lab[c][0])
+
+
+def draw(im, colors, a):
+    # Measured from a 3840x2160 original: 240x600 bars, 80 apart.
+    step = 240 + a.gap
+    total = step * len(colors) - a.gap
+    scale = min(im.width / 3840, im.height / 2160) * a.scale
+    scale = min(scale, im.width * 0.9 / total, im.height * 0.9 / 600)
+    w, h = round(240 * scale), round(600 * scale)
+    left = (im.width - total * scale) / 2
+    margin = im.height * 0.05
+    y = round({"top": margin, "center": (im.height - h) / 2, "bottom": im.height - h - margin}[a.position])
+
+    # Drawn at 4x and shrunk, for smooth corners.
+    mask = Image.new("L", (w * 4, h * 4))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), a.radius * scale * 4, fill=255)
+    mask = mask.resize((w, h), Image.Resampling.LANCZOS)
+
+    d = ImageDraw.Draw(im)
+    if a.labels:
+        font_file = subprocess.check_output(["fc-match", "-f", "%{file}", a.font], text=True)
+        font = ImageFont.truetype(font_file, max(8, round(24 * scale)))
+    for i, c in enumerate(colors):
+        x = round(left + i * step * scale)
+        im.paste(c, (x, y), mask)
+        if a.labels:
+            d.text((x + w / 2, y + h / 2), "#%02X%02X%02X" % c, font=font, anchor="mm",
+                   fill="#1a1a1a" if oklab(c)[0] > 0.7 else "white")
+
+
+def positive(text):
+    value = float(text)
+    if not 0 < value < math.inf:
+        raise argparse.ArgumentTypeError("must be above 0")
+    return value
+
+
+def not_negative(text):
+    value = float(text)
+    if not 0 <= value < math.inf:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return value
+
+
+def color_list(text):
+    try:
+        return [ImageColor.getrgb(c if c.startswith("#") else "#" + c)[:3] for c in text.split(",")]
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(e)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    p.add_argument("image", type=Path)
+    p.add_argument("output", type=Path, nargs="?", help="<image>-palette.png if left out")
+    p.add_argument("-n", type=int, default=7, choices=range(1, 13), metavar="1-12", help="number of colors")
+    p.add_argument("-c", "--colors", type=color_list, default=argparse.SUPPRESS, metavar="HEX,HEX",
+                   help="use these colors, in this order")
+    p.add_argument("-v", "--vivid", type=not_negative, default=5, help="how much to favor strong colors over grays")
+    p.add_argument("-p", "--position", choices=("top", "center", "bottom"), default="center", help="where the bars go")
+    p.add_argument("-s", "--scale", type=positive, default=1, help="size of the bars")
+    p.add_argument("-g", "--gap", type=not_negative, default=80, help="space between bars; a bar is 240 wide")
+    p.add_argument("-r", "--radius", type=not_negative, default=0, help="corner radius; 120 is fully round")
+    p.add_argument("--font", default="JetBrainsMono Nerd Font", help="label font")
+    p.add_argument("--labels", action=argparse.BooleanOptionalAction, default=True, help="show the hex codes")
+    p.add_argument("-f", "--force", action="store_true", help="overwrite the output")
+    a = p.parse_args()
+    out = a.output or a.image.with_name(a.image.stem + "-palette.png")
+    if out.exists() and (not a.force or out.samefile(a.image)):
+        p.error(f"{out} already exists")
+    im = Image.open(a.image).convert("RGB")
+    draw(im, getattr(a, "colors", None) or pick(im, a.n, a.vivid), a)
+    im.save(out)
+    print(out)

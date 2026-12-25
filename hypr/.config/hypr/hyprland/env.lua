@@ -20,9 +20,9 @@ hl.env("XDG_DATA_DIRS",
 
 -- ###### Themes ######
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
--- gtk3 (not kde/kvantum) so native Qt widgets pull their palette from the
--- GTK theme, which Omarchy's theme switcher actually keeps in sync.
-hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
+-- kde: since Dolphin 26.12 / KF 6.33, gtk3 leaves KDE apps on stock Breeze.
+-- omarchy-theme-set-qt writes the theme's palette and icons to kdeglobals.
+hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("XDG_MENU_PREFIX", "plasma-")
 
 -- ###### Virtual environment ######

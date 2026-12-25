@@ -69,11 +69,11 @@ hl.bind(mod_ctl .. " + I", hl.dsp.window.move({ direction = "up" }), { descripti
 hl.bind(mod_ctl .. " + K", hl.dsp.window.move({ direction = "down" }), { description = "Move window down" })
 
 -- Misc system keys
--- ROLLBACK: swap back to hl.dsp.exec_cmd(home .. "/.config/rofi/applets/bin/screenshot.sh")
+hl.bind("Print", hl.dsp.exec_cmd("omarchy-capture-screenshot"), { description = "Screenshot" })
 hl.bind(
-	"Print",
-	hl.dsp.exec_cmd("omarchy-menu toggle capture"),
-	{ description = "Capture menu (screenshot/record/text/color)" }
+	"SHIFT + Print",
+	hl.dsp.exec_cmd(home .. "/.local/share/vicinae/scripts/capture.sh"),
+	{ description = "Capture options (record/text/QR/color)" }
 )
 hl.bind(
 	mod_alt .. " + Print",
@@ -103,12 +103,12 @@ hl.bind(
 	hl.dsp.exec_cmd("omarchy-menu toggle power-menu"),
 	{ description = "Power menu (lock/suspend/hibernate/logout/restart/shutdown)" }
 )
-hl.bind(mod .. " + F", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle window floating" })
+hl.bind(mod .. " + F", function() require("custom.float").toggle() end, { description = "Toggle window floating" })
 
 -- ROLLBACK: swap back to hl.dsp.workspace.toggle_special("clipboard")
 hl.bind(
 	"Insert",
-	hl.dsp.exec_cmd("omarchy-shell shell toggle omarchy.clipboard"),
+	hl.dsp.exec_cmd("vicinae cmd launch clipboard:history"),
 	{ description = "Clipboard history" }
 )
 
@@ -117,10 +117,15 @@ hl.bind(mod .. " + left", hl.dsp.focus({ workspace = "r-1" }), { description = "
 hl.bind(mod .. " + right", hl.dsp.focus({ workspace = "r+1" }), { description = "Next workspace" })
 
 -- Move focus (Super + jlik)
-hl.bind(mod .. " + J", hl.dsp.focus({ direction = "left" }), { description = "Focus left" })
-hl.bind(mod .. " + L", hl.dsp.focus({ direction = "right" }), { description = "Focus right" })
-hl.bind(mod .. " + K", hl.dsp.focus({ direction = "down" }), { description = "Focus down" })
-hl.bind(mod .. " + I", hl.dsp.focus({ direction = "up" }), { description = "Focus up" })
+local function focus(direction)
+	return function()
+		require("custom.float").focus(direction)
+	end
+end
+hl.bind(mod .. " + J", focus("left"), { description = "Focus left" })
+hl.bind(mod .. " + L", focus("right"), { description = "Focus right" })
+hl.bind(mod .. " + K", focus("down"), { description = "Focus down" })
+hl.bind(mod .. " + I", focus("up"), { description = "Focus up" })
 
 -- Resize active window (binde -> repeating). resizeactive deltas are relative.
 hl.bind(mod_alt .. " + L", hl.dsp.window.resize({ x = 50, y = 0, relative = true }), { repeating = true, description = "Resize window wider" })
@@ -133,7 +138,7 @@ hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("hidden"), { release = tr
 hl.bind(mod .. " + up", hl.dsp.window.move({ workspace = "special:hidden", follow = false }), { description = "Send window to hidden scratchpad" })
 hl.bind(
 	mod .. " + down",
-	hl.dsp.exec_cmd(home .. "/.config/hypr/custom/scripts/move_to_active_workspace.sh"),
+	function() hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace().id })) end,
 	{ description = "Pull window out of the scratchpad to this workspace" }
 )
 
@@ -142,8 +147,44 @@ hl.bind(mod_shift .. " + left", hl.dsp.window.move({ workspace = "r-1" }), { des
 hl.bind(mod_shift .. " + right", hl.dsp.window.move({ workspace = "r+1" }), { description = "Move window to next workspace" })
 
 -- Scroll through workspaces
-hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Scroll active workspace forward" })
-hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { description = "Scroll active workspace back" })
+-- or, on a workspace in the scrolling layout, through its columns. The next
+-- column is found by position rather than with the layout's own focus message,
+-- which wraps around and falls through to the next monitor at the ends.
+local function focus_column(step)
+	local active = hl.get_active_window()
+	if not active or not active.workspace or active.floating then
+		return
+	end
+
+	local target
+	for _, window in ipairs(hl.get_workspace_windows(tostring(active.workspace.id))) do
+		local ahead = (window.at.x - active.at.x) * step
+		if not window.floating and not window.hidden and ahead > 1 then
+			local best = target and (target.at.x - active.at.x) * step
+			-- Nearest column first; within it, its top window.
+			if not target or ahead < best - 1 or (math.abs(ahead - best) <= 1 and window.at.y < target.at.y) then
+				target = window
+			end
+		end
+	end
+
+	if target then
+		hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address }))
+	end
+end
+
+local function wheel(step, workspace)
+	return function()
+		local active = hl.get_active_workspace()
+		if active and active.tiled_layout == "scrolling" then
+			focus_column(step)
+		else
+			hl.dispatch(hl.dsp.focus({ workspace = workspace }))
+		end
+	end
+end
+hl.bind(mod .. " + mouse_down", wheel(1, "e+1"), { description = "Scroll to next workspace or column" })
+hl.bind(mod .. " + mouse_up", wheel(-1, "e-1"), { description = "Scroll to previous workspace or column" })
 
 hl.bind(mod .. " + G", hl.dsp.group.toggle(), { description = "Toggle window group" })
 hl.bind(mod .. " + Tab", hl.dsp.focus({ workspace = "previous" }), { description = "Former workspace" })
@@ -210,7 +251,7 @@ hl.bind(
 hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("omarchy-menu"), { description = "Omarchy command menu" })
 hl.bind(
 	mod .. " + V",
-	hl.dsp.exec_cmd("omarchy-shell shell toggle omarchy.clipboard"),
+	hl.dsp.exec_cmd("vicinae cmd launch clipboard:history"),
 	{ description = "Clipboard history" }
 )
 hl.bind(

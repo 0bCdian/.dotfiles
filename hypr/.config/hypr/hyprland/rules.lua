@@ -156,6 +156,8 @@ hl.layer_rule({ match = { namespace = "omarchy-keyboard-panel-dismiss" }, no_ani
 -- from adding a second, conflicting transition on top.
 hl.layer_rule({ match = { namespace = "omarchy-bar" },        no_anim = true })
 
+hl.layer_rule({ match = { namespace = "omarchy-bar-shadow" }, no_anim = true })
+
 -- Transparent ghosts quattro maps while dragging/reordering bar widgets. They
 -- follow the pointer, so a Hyprland layer animation lags them behind the cursor.
 hl.layer_rule({ match = { namespace = "omarchy-bar-drag-ghost" }, no_anim = true })
@@ -171,6 +173,10 @@ hl.layer_rule({ match = { namespace = "omarchy-lock-preview" }, no_anim = true }
 -- OSD is a small toast with no scrim behind it (see its empty click-through
 -- `mask` in Osd.qml); it self-animates, so no_anim keeps Hyprland out of it.
 hl.layer_rule({ match = { namespace = "omarchy-osd" }, no_anim = true })
+
+-- Menu-triggered captures (tensaku) grab the screen right after the menu
+-- closes; a layer fade-out would still be on screen in the shot.
+hl.layer_rule({ match = { namespace = "omarchy-menu" }, no_anim = true })
 
 -- ags-era layers
 hl.layer_rule({ match = { namespace = "sideleft.*" },  animation = "slide left" })

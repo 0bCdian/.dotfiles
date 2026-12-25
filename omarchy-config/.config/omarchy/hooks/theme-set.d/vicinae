@@ -1,0 +1,10 @@
+# Install the rendered theme (themed/vicinae.toml.tpl) and have Vicinae load it.
+src="$HOME/.local/state/omarchy/current/theme/vicinae.toml"
+dest="${XDG_DATA_HOME:-$HOME/.local/share}/vicinae/themes/omarchy.toml"
+
+[[ -f $src ]] && command -v vicinae >/dev/null || exit 0
+mkdir -p "${dest%/*}"
+cp "$src" "$dest.tmp" && mv "$dest.tmp" "$dest"
+# Only a running server needs telling; a later start reads the file.
+pgrep -f vicinae-server >/dev/null || pgrep -x vicinae >/dev/null || exit 0
+timeout 5 vicinae theme set omarchy >/dev/null

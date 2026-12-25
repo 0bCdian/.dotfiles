@@ -11,13 +11,22 @@ binds to `service.pendingModel` / `service.pastModel`, which `ab57ad65`
 (2026-08-12) deleted when notification history moved to the last ten entries on
 disk. Installing it against quattro gives a bell whose list never populates.
 
-This reads the shape the rewritten service actually exposes:
+Since upstream `1702cf0b` (2026-09-01) an installed third-party bar widget gets
+a capability-scoped `bar.shell` facade instead of the host. For a `bar-widget`
+`firstPartyServiceFor("omarchy.notifications")` returns `null` (only full-bar
+`bar` plugins get the narrow proxy, and that proxy has no `popupModel`), so the
+bell would render and sit at zero forever. This plugin therefore uses no host
+object at all and talks to the service from outside:
 
 | what | where |
 |------|-------|
-| unread (still on screen) | `service.popupModel` |
-| recent history | `~/.local/state/omarchy/notifications/history/*.json` |
-| DND | `service.doNotDisturb` / `setDoNotDisturb()` |
+| unread (still on screen) | `~/.local/state/omarchy/notifications/live.json`, array |
+| recent history | `~/.local/state/omarchy/notifications/history.json`, array, newest first |
+| DND | `omarchy-shell notifications isDnd` / `toggleDnd` |
+| dismiss / clear | `omarchy-shell notifications dismiss <summary>` / `dismissAll`; history has no clear call, so archived rows are hidden until the shell restarts |
+
+State is polled (500 ms while the panel is open, 1.5 s otherwise) because the
+service emits nothing an outside plugin can subscribe to.
 
 Live rows win the dedupe against their archived copies: a toast still on screen
 is already archived too, and the live copy is the one the service can still act
@@ -29,15 +38,15 @@ on.
 - The count is notifications *still on screen*. Once a toast expires it stops
   counting but stays in the list, because that is the only "unread" the
   rewritten service still models.
-- Clicking a row dismisses it. There is deliberately no click-to-invoke: an
-  archived row has no live actions to invoke, so the click would silently do
-  nothing on exactly the rows you are most likely to click.
+- Clicking a row runs the command its sender attached (`omarchy-notification-send
+  --exec`), also from history: screenshots open in tensaku this way. A row without
+  one is dismissed instead. Right click always dismisses. A live toast is dismissed
+  by summary substring, so a same-titled sibling toast goes with it.
 
 ## Settings
 
-`limit` (default 10) — how many recent notifications to list. The service only
-keeps ten on disk, so raising it past 10 shows more only while extra toasts are
-live.
+`limit` (default 10) — how many recent notifications to list. The service keeps
+up to 100 closed notifications for 24 hours.
 
 ## Deploying
 

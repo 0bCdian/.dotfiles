@@ -1,43 +1,89 @@
 {
-  "version": 1,
-  "idle": {
-    "screensaver": 150,
-    "lock": 300
-  },
   "bar": {
-    "id": "omarchy.bar",
-    "position": "top",
-    "transparent": false,
+    "background": "opaque",
     "centerAnchor": "omarchy.clock",
+    "id": "omarchy.bar",
     "layout": {
-      "left": [
-        {
-          "id": "omarchy.menu"
-        },
-        {
-          "id": "omarchy.workspaces"
-        }
-      ],
       "center": [
         {
-          "id": "omarchy.media"
+          "id": "obsy.cozy-separator",
+          "shape": "open"
         },
         {
-          "id": "omarchy.clock",
-          "format": "ddd HH:mm",
-          "birthYear": 1996,
-          "lifeExpectancy": 90
+          "id": "omarchy.media",
+          "maxWidth": 260,
+          "tone": "dark"
         },
         {
-          "id": "omarchy.weather"
+          "id": "omarchy.weather",
+          "tone": "dark"
         },
         {
-          "id": "omarchy.indicators"
+          "id": "obsy.cozy-separator",
+          "shape": "close"
+        }
+      ],
+      "centerBegin": [],
+      "centerEnd": [],
+      "left": [
+        {
+          "id": "omarchy.menu",
+          "tone": "dark"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "s-close"
+        },
+        {
+          "first": {
+            "DP-1": 1,
+            "DP-2": 6
+          },
+          "id": "omarchy.workspaces",
+          "overview": "omarchy-shell expose toggle",
+          "style": "roman-dots"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "back"
+        },
+        {
+          "id": "omarchy.active-window",
+          "maxWidth": 480
         }
       ],
       "right": [
         {
-          "id": "omarchy.tray"
+          "id": "obsy.cozy-separator",
+          "shape": "open"
+        },
+        {
+          "id": "omarchy.indicators",
+          "revealWith": [
+            "omarchy.tray"
+          ],
+          "tone": "dark"
+        },
+        {
+          "id": "omarchy.tray",
+          "tone": "dark"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "s-close"
+        },
+        {
+          "exec": "free -m | awk '/^Mem/{v=$3<1000?$3\"M\":sprintf(\"%.1fG\",$3/1024); printf \"󰍛 %5s\",v}'",
+          "fontSize": 16,
+          "horizontalMargin": 2,
+          "id": "obsy.memory",
+          "interval": 5,
+          "onClick": "xdg-terminal-exec btop",
+          "type": "command"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
         },
         {
           "id": "omarchy.agents",
@@ -48,13 +94,26 @@
           }
         },
         {
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
+        },
+        {
           "id": "omarchy.bluetooth"
         },
         {
           "id": "omarchy.network"
         },
         {
-          "id": "omarchy.audio"
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
+        },
+        {
+          "id": "omarchy.audio",
+          "showPercent": true
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "slash"
         },
         {
           "id": "omarchy.monitor"
@@ -63,10 +122,57 @@
           "id": "omarchy.power"
         },
         {
+          "id": "obsy.waypaper"
+        },
+        {
           "id": "obsy.notification-center"
+        },
+        {
+          "id": "obsy.cozy-separator",
+          "shape": "s-open"
+        },
+        {
+          "birthYear": 1996,
+          "format": "'󰥔' ddd HH:mm",
+          "id": "omarchy.clock",
+          "lifeExpectancy": 90,
+          "tone": "dark"
         }
-      ]
-    }
+      ],
+      "tray": []
+    },
+    "position": "top",
+    "style": "cozytile"
   },
-  "plugins": []
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer"
+  ],
+  "disabledPlugins": [
+    "omarchy.background",
+    "omarchy.clipboard",
+    "omarchy.lock"
+  ],
+  "idle": {
+    "lock": 0,
+    "screensaver": 0
+  },
+  "plugins": [
+    {
+      "id": "io.github.sirjul1337.lock-explorer",
+      "blankMs": 60000,
+      "design": "terminal",
+      "openAs": "full",
+      "favorites": [
+        "vhs"
+      ]
+    },
+    {
+      "animationStyle": "zoom",
+      "backgroundMode": "desktop",
+      "closeButton": true,
+      "hotCornerEnabled": false,
+      "id": "expose.window-overview"
+    }
+  ],
+  "version": 1
 }

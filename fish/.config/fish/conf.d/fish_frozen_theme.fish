@@ -8,7 +8,7 @@
 # for appropriate commands to add to ~/.config/fish/config.fish instead.
 # See also the release notes for fish 4.3.0 (run `help relnotes`).
 
-set --global fish_color_autosuggestion 555
+set --global fish_color_autosuggestion brblack
 set --global fish_color_cancel --reverse
 set --global fish_color_command blue
 set --global fish_color_comment red
@@ -28,14 +28,14 @@ set --global fish_color_option
 set --global fish_color_param cyan
 set --global fish_color_quote yellow
 set --global fish_color_redirection cyan --bold
-set --global fish_color_search_match --background=111
-set --global fish_color_selection white --bold --background=brblack
+set --global fish_color_search_match --reverse
+set --global fish_color_selection --bold --reverse
 set --global fish_color_status red
 set --global fish_color_user brgreen
 set --global fish_color_valid_path --underline
 set --global fish_pager_color_background
 set --global fish_pager_color_completion normal
-set --global fish_pager_color_description B3A06D --italics
+set --global fish_pager_color_description yellow --italics
 set --global fish_pager_color_prefix cyan --bold --underline
 set --global fish_pager_color_progress brwhite --background=cyan
 set --global fish_pager_color_secondary_background

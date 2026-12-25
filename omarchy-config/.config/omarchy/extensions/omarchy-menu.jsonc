@@ -4,5 +4,8 @@
   // hide those rows. `when: "false"` runs the shell `false` command -> exit 1
   // -> condition fails -> row hidden. (learn.* rows just open URLs and are kept.)
   "install.webapp": { "when": "false" },
-  "remove.webapp":  { "when": "false" }
+  "remove.webapp":  { "when": "false" },
+
+  // Clipboard history lives in vicinae.
+  "trigger.clipboard-history": {"action":"vicinae cmd launch clipboard:history"}
 }

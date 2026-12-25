@@ -33,6 +33,15 @@ require("custom.general")
 require("custom.rules")
 require("custom.keybinds")
 
+-- Omarchy's per-workspace layouts (tiling / floating / scrolling), which the
+-- bar's layout button and omarchy-hyprland-workspace-layout-toggle call through
+-- o.workspace_mode. Only this module: the rest of omarchy's config isn't loaded.
+package.path = os.getenv("HOME") .. "/.local/share/omarchy-shell/?.lua;" .. package.path
+require("default.hypr.workspace-layouts")
+
 -- nwg-displays support (generated files)
 require("workspaces")
 require("monitors")
+
+-- After monitors.lua so nwg-displays regenerating it can't re-enable VRR on the BenQ (workspace animation judder).
+hl.monitor({ output = "DP-1", mode = "3840x2560@119.99", position = "2560x0", scale = 1.6, vrr = 0 })

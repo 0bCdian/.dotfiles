@@ -8,7 +8,7 @@
 #
 # hypridle honours systemd idle inhibitors (general:ignore_systemd_inhibit
 # defaults to false), so holding one here is enough to reach it — the same
-# mechanism omarchy-toggle-idle uses for stay-awake.
+# mechanism omarchy.idle uses for stay-awake.
 
 set -uo pipefail
 

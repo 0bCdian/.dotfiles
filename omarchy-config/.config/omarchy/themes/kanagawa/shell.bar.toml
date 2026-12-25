@@ -1,0 +1,9 @@
+# Replaces the whole [bar] section of the rendered shell.toml.
+background       = "#1f1f28"
+background-alpha = 1.0
+text             = "#dcd7ba"
+raised           = "#363646"
+active           = "#d78082"
+scale-with-font  = true
+size-horizontal  = 26
+size-vertical    = 28
