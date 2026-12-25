@@ -28,38 +28,28 @@ Panel {
     cmdProc.command = ["waypaper-daemon"].concat(args)
     cmdProc.running = true
   }
-  function previous() { run(["wallpaper", "previous"]) }
-  function next() { run(["wallpaper", "next"]) }
-  function random() { run(["wallpaper", "random"]) }
-  function togglePlaylist() { run(["playlist", root.playlistPaused ? "resume-all" : "pause-all"]) }
+  function previous() { run(["previous"]) }
+  function next() { run(["next"]) }
+  function random() { run(["random"]) }
+  function togglePlaylist() { run(["playlist", root.playlistPaused ? "resume" : "pause"]) }
 
   function refresh() {
-    if (pollProc.running) return
-    pollProc.command = ["bash", "-c",
-      "waypaper-daemon --json wallpaper current 2>/dev/null\n" +
-      "echo @@playlists\n" +
-      "waypaper-daemon --json playlist active 2>/dev/null"]
-    pollProc.running = true
+    if (!pollProc.running) pollProc.running = true
   }
 
   function applyPoll(text) {
-    var parts = String(text || "").split(/^@@playlists$/m)
+    var status = {}
     try {
-      var cur = JSON.parse(parts[0])
-      root.imageName = cur.image_name || ""
-      root.imagePath = cur.image_path || ""
+      status = JSON.parse(text)
     } catch (e) {
-      root.imageName = ""
-      root.imagePath = ""
+      // Empty output: the daemon is not running.
     }
-    try {
-      var pls = JSON.parse(parts[1])
-      root.playlistActive = pls.length > 0
-      root.playlistPaused = pls.length > 0 && pls.every(function(p) { return p.paused === true })
-    } catch (e) {
-      root.playlistActive = false
-      root.playlistPaused = false
-    }
+    var wallpaper = status.wallpaper || {}
+    var playlists = status.playlists || []
+    root.imageName = wallpaper.image_name || ""
+    root.imagePath = wallpaper.image_path || ""
+    root.playlistActive = playlists.length > 0
+    root.playlistPaused = playlists.length > 0 && playlists.every(function(p) { return p.paused === true })
   }
 
   implicitWidth: button.implicitWidth
@@ -83,6 +73,7 @@ Panel {
 
   Process {
     id: pollProc
+    command: ["waypaper-daemon", "--json", "status"]
     stdout: StdioCollector {
       onStreamFinished: root.applyPoll(text)
     }

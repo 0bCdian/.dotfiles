@@ -10,4 +10,4 @@ title=$(sed 's/-/ /g; s/\b./\u&/g' <<<"$name")
 sed "s/\"displayName\": \"[^\"]*\"/\"displayName\": \"$title\"/" "$src" >"$dest.tmp" && mv "$dest.tmp" "$dest"
 # Only a running daemon can swap it live.
 pgrep -x waypaper-daemon >/dev/null || exit 0
-timeout 5 waypaper-daemon config set app "{\"theme\":\"omarchy-$name\"}" >/dev/null
+timeout 5 waypaper-daemon config set app.theme "omarchy-$name" >/dev/null
